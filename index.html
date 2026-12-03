@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Pife em Família - Jogue Online</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -12,29 +12,49 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
     
     <style>
+        :root {
+            --sat: env(safe-area-inset-top, 0px);
+            --sab: env(safe-area-inset-bottom, 0px);
+            --sal: env(safe-area-inset-left, 0px);
+            --sar: env(safe-area-inset-right, 0px);
+        }
+
+        html, body {
+            max-width: 100vw;
+            overflow-x: hidden;
+        }
+
         body {
             font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding-top: var(--sat);
+            padding-bottom: var(--sab);
+            padding-left: var(--sal);
+            padding-right: var(--sar);
             background-color: #14452f;
             background-image: radial-gradient(circle at 50% 35%, #1e6344 0%, #113a27 70%, #0a2418 100%);
             user-select: none;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        /* Estilo das Cartas com alto contraste para facilitar a leitura */
+        /* Estilo das Cartas com alto contraste e overflow contido */
         .playing-card {
             background: linear-gradient(155deg, #ffffff 0%, #faf8f2 100%);
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(0, 0, 0, 0.12);
-            transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.16s ease;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+            overflow: hidden;
+            box-sizing: border-box;
+            transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.16s ease, border-color 0.16s ease;
         }
 
-        .playing-card:hover {
-            transform: translateY(-6px);
-            box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45);
+        @media (hover: hover) {
+            .playing-card:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45);
+            }
         }
 
         .playing-card.selected {
-            transform: translateY(-16px) scale(1.05);
-            box-shadow: 0 14px 24px rgba(250, 204, 21, 0.65), 0 0 0 4px #facc15;
+            transform: translateY(-6px);
+            border: 2.5px solid #fbbf24;
+            box-shadow: 0 8px 16px rgba(250, 204, 21, 0.65);
             z-index: 20;
         }
 
@@ -48,13 +68,13 @@
                 #1e40af 6px,
                 #1e40af 12px
             );
-            border: 4px solid #ffffff;
-            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+            border: 3px solid #ffffff;
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45);
         }
 
         @keyframes pulse-gold {
             0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.75); }
-            50% { box-shadow: 0 0 0 12px rgba(250, 204, 21, 0); }
+            50% { box-shadow: 0 0 0 8px rgba(250, 204, 21, 0); }
         }
         .animate-pulse-gold {
             animation: pulse-gold 2s infinite;
@@ -62,139 +82,146 @@
 
         @keyframes pulse-green {
             0%, 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.85); }
-            50% { box-shadow: 0 0 0 15px rgba(74, 222, 128, 0); }
+            50% { box-shadow: 0 0 0 12px rgba(74, 222, 128, 0); }
         }
         .animate-pulse-green {
             animation: pulse-green 1.5s infinite;
         }
     </style>
 </head>
-<body class="min-h-screen text-white flex flex-col justify-between overflow-x-hidden">
+<body class="text-white flex flex-col justify-between">
 
     <!-- ===================================================================== -->
-    <!-- BARRA SUPERIOR FIXA                                                   -->
+    <!-- BARRA SUPERIOR FIXA (COMPACTA E SEM ESTOURO EM 360px - 430px)         -->
     <!-- ===================================================================== -->
-    <header class="w-full bg-black/40 backdrop-blur-sm border-b border-white/15 px-3 py-2.5 sm:px-6 flex items-center justify-between gap-2 z-30">
-        <div class="flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 font-black flex items-center justify-center text-xl shadow">
-                ♠♥
-            </div>
-            <div>
-                <h1 class="font-extrabold text-base sm:text-xl leading-tight text-amber-300">Pife em Família</h1>
-                <div class="flex items-center gap-2">
-                    <span id="conn-badge" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-200">
-                        <span id="conn-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-                        <span id="conn-text">Pronto para jogar</span>
-                    </span>
-                    <span id="header-room-badge" class="hidden text-xs font-black bg-white/15 px-2 py-0.5 rounded-md text-amber-200 tracking-wider">
-                        MESA: <span id="header-room-code">----</span>
-                    </span>
+    <header class="w-full shrink-0 bg-black/45 backdrop-blur-sm border-b border-white/15 px-2.5 py-2 sm:px-5 sm:py-2.5 z-30">
+        <div class="max-w-6xl mx-auto flex items-center justify-between gap-1.5 sm:gap-3">
+            
+            <!-- Bloco Esquerdo: Ícone + Título + Status/Mesa (com min-w-0 para nunca empurrar os botões) -->
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+                <div class="w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-amber-400 text-emerald-950 font-black flex items-center justify-center text-base sm:text-xl shadow">
+                    ♠♥
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <h1 class="font-extrabold text-sm sm:text-xl leading-tight text-amber-300 truncate">
+                            Pife em Família
+                        </h1>
+                        <span id="header-room-badge" class="hidden shrink-0 text-[10px] sm:text-xs font-black bg-amber-400/20 border border-amber-400/40 px-1.5 py-0.5 rounded text-amber-200 tracking-wider">
+                            MESA: <span id="header-room-code">----</span>
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                        <span id="conn-dot" class="w-2 h-2 shrink-0 rounded-full bg-emerald-400"></span>
+                        <span id="conn-text" class="text-[11px] sm:text-xs font-bold text-emerald-200 truncate">Pronto para jogar</span>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="flex items-center gap-2">
-            <!-- Botão de Som -->
-            <button onclick="toggleSound()" title="Ativar ou desativar sons"
-                class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center gap-1.5 text-sm font-bold border border-white/20">
-                <span id="sound-icon" class="text-lg">🔊</span>
-                <span id="sound-label" class="hidden md:inline">Som Ligado</span>
-            </button>
+            <!-- Bloco Direito: Botões compactos que cabem inteiros em 360px -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <!-- Botão de Som -->
+                <button onclick="toggleSound()" title="Ativar ou desativar sons"
+                    class="w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center gap-1.5 text-sm font-bold border border-white/20">
+                    <span id="sound-icon" class="text-base sm:text-lg leading-none">🔊</span>
+                    <span id="sound-label" class="hidden md:inline">Som</span>
+                </button>
 
-            <!-- Botão de Regras -->
-            <button onclick="openModal('modal-rules')"
-                class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white active:scale-95 transition flex items-center gap-1.5 text-sm font-black shadow">
-                <span class="text-lg">❓</span>
-                <span>Regras</span>
-            </button>
+                <!-- Botão de Regras -->
+                <button onclick="openModal('modal-rules')"
+                    class="h-9 sm:h-auto px-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white active:scale-95 transition flex items-center justify-center gap-1 text-xs sm:text-sm font-black shadow whitespace-nowrap">
+                    <span class="text-sm sm:text-base leading-none">❓</span>
+                    <span>Regras</span>
+                </button>
 
-            <!-- Botão Sair da Mesa -->
-            <button id="btn-leave-room" onclick="openModal('modal-confirm-leave')"
-                class="hidden p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white active:scale-95 transition text-sm font-black shadow">
-                Sair
-            </button>
+                <!-- Botão Sair da Mesa -->
+                <button id="btn-leave-room" onclick="openModal('modal-confirm-leave')"
+                    class="hidden h-9 sm:h-auto px-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white active:scale-95 transition flex items-center justify-center text-xs sm:text-sm font-black shadow whitespace-nowrap">
+                    Sair
+                </button>
+            </div>
         </div>
     </header>
 
     <!-- NOTIFICAÇÕES FLUTUANTES (TOASTS) -->
-    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-11/12 max-w-md"></div>
+    <div id="toast-container" class="fixed top-16 sm:top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-[92%] max-w-md"></div>
 
     <!-- ===================================================================== -->
-    <!-- TELA 1: LOBBY / INÍCIO (ADAPTADO PARA CONVITE DIRETO VIA URL)         -->
+    <!-- TELA 1: LOBBY / INÍCIO (ADAPTADO PARA CONVITE DIRETO VIA URL/HASH)    -->
     <!-- ===================================================================== -->
-    <main id="screen-lobby" class="flex-1 flex items-center justify-center p-4 sm:p-6">
-        <div class="w-full max-w-xl bg-emerald-950/90 border-2 border-emerald-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-md">
+    <main id="screen-lobby" class="flex-1 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+        <div class="w-full max-w-xl bg-emerald-950/90 border-2 border-emerald-500/40 rounded-3xl p-4 sm:p-7 shadow-2xl backdrop-blur-md my-auto">
             
-            <!-- Banner Especial quando a avó abre o link com ?mesa=ABCD -->
-            <div id="invite-welcome-box" class="hidden mb-6 p-4 sm:p-5 rounded-2xl bg-amber-400 text-emerald-950 border-4 border-white shadow-xl text-center">
-                <p class="text-xs sm:text-sm font-black uppercase tracking-wider mb-1">🎉 Você recebeu um convite!</p>
-                <h2 class="text-2xl sm:text-3xl font-black">Entrar na Mesa <span id="invite-code-display" class="underline">----</span></h2>
-                <p class="text-sm sm:text-base font-bold mt-1">Digite seu nome abaixo e toque no botão verde!</p>
+            <!-- Banner Especial quando abre link com ?sala=ABCD ou ?mesa=ABCD ou #sala=ABCD -->
+            <div id="invite-welcome-box" class="hidden mb-4 p-3.5 sm:p-5 rounded-2xl bg-amber-400 text-emerald-950 border-3 sm:border-4 border-white shadow-xl text-center">
+                <p class="text-[11px] sm:text-xs font-black uppercase tracking-wider mb-0.5">🎉 Você recebeu um convite!</p>
+                <h2 class="text-xl sm:text-3xl font-black">Entrar na Mesa <span id="invite-code-display" class="underline">----</span></h2>
+                <p class="text-xs sm:text-base font-bold mt-1">Digite seu nome abaixo e toque no botão verde!</p>
             </div>
 
-            <!-- Cabeçalho Padrão (quando abre sem convite na URL) -->
-            <div id="default-welcome-box" class="text-center mb-6">
-                <span class="inline-block px-3.5 py-1 rounded-full bg-amber-400/20 text-amber-300 font-bold text-xs sm:text-sm mb-2 border border-amber-400/30">
+            <!-- Cabeçalho Padrão -->
+            <div id="default-welcome-box" class="text-center mb-4 sm:mb-5">
+                <span class="inline-block px-3 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-bold text-[11px] sm:text-xs mb-1.5 border border-amber-400/30">
                     Conexão Direta P2P • Sem Cadastro
                 </span>
-                <h2 class="text-2xl sm:text-3xl font-black text-white">Vamos jogar Pife?</h2>
-                <p class="text-emerald-100/90 text-sm sm:text-base mt-1">
+                <h2 class="text-[clamp(1.35rem,5vw,1.875rem)] font-black text-white leading-tight">Vamos jogar Pife?</h2>
+                <p class="text-emerald-100/90 text-xs sm:text-base mt-1 leading-snug">
                     Cartas grandes e fáceis de ler para jogar à distância pelo celular, tablet ou computador.
                 </p>
             </div>
 
             <!-- Campo 1: Nome do Jogador -->
-            <div class="mb-6 bg-black/30 p-4 rounded-2xl border border-white/15">
-                <label for="input-player-name" class="block text-base sm:text-lg font-extrabold text-amber-300 mb-2">
+            <div class="mb-4 bg-black/30 p-3 sm:p-4 rounded-2xl border border-white/15">
+                <label for="input-player-name" class="block text-sm sm:text-base font-extrabold text-amber-300 mb-1.5">
                     1. Seu Nome (ou apelido):
                 </label>
                 <input type="text" id="input-player-name" maxlength="18" placeholder="Ex: Vó Maria ou João"
-                    class="w-full px-4 py-3.5 rounded-xl bg-white text-slate-900 font-extrabold text-xl placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-amber-400">
+                    class="w-full px-3.5 py-2.5 sm:py-3.5 rounded-xl bg-white text-slate-900 font-extrabold text-lg sm:text-xl placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-amber-400">
             </div>
 
-            <!-- Fluxo A: Quando veio por link de convite (?mesa=ABCD), destaca o botão de entrar -->
-            <div id="invite-action-area" class="hidden mb-6">
+            <!-- Fluxo A: Quando veio por link de convite -->
+            <div id="invite-action-area" class="hidden mb-2">
                 <button id="btn-join-invited" onclick="joinGuestRoom()"
-                    class="w-full py-5 px-6 rounded-2xl bg-gradient-to-b from-green-400 to-emerald-500 hover:from-green-300 hover:to-emerald-400 text-emerald-950 font-black text-2xl shadow-xl active:scale-[0.99] transition flex items-center justify-center gap-3 border-b-4 border-emerald-800 animate-pulse-green">
+                    class="w-full py-4 px-5 rounded-2xl bg-gradient-to-b from-green-400 to-emerald-500 hover:from-green-300 hover:to-emerald-400 text-emerald-950 font-black text-xl sm:text-2xl shadow-xl active:scale-[0.99] transition flex items-center justify-center gap-2.5 border-b-4 border-emerald-800 animate-pulse-green">
                     <span>🎮</span>
                     <span id="btn-join-invited-text">Entrar na Mesa</span>
                 </button>
-                <button onclick="switchToNormalLobby()" class="w-full mt-3 py-2 text-sm text-emerald-200 underline font-bold">
+                <button onclick="switchToNormalLobby()" class="w-full mt-2.5 py-1.5 text-xs sm:text-sm text-emerald-200 underline font-bold">
                     Ou prefiro criar uma nova mesa
                 </button>
             </div>
 
-            <!-- Fluxo B: Lobby Normal (Criar Mesa, Entrar com Código ou Treinar Sozinho) -->
+            <!-- Fluxo B: Lobby Normal -->
             <div id="normal-action-area">
                 <!-- Criar Nova Mesa (Host) -->
-                <div class="mb-6">
-                    <p class="text-sm sm:text-base font-bold text-emerald-200 mb-2">2. Criar mesa para chamar alguém:</p>
+                <div class="mb-4">
+                    <p class="text-xs sm:text-sm font-bold text-emerald-200 mb-1.5">2. Criar mesa para chamar alguém:</p>
                     <button id="btn-create-room" onclick="createHostRoom()"
-                        class="w-full py-4 px-6 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-emerald-950 font-black text-xl sm:text-2xl shadow-lg active:scale-[0.99] transition flex items-center justify-center gap-3 border-b-4 border-amber-700">
+                        class="w-full py-3.5 sm:py-4 px-5 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-emerald-950 font-black text-lg sm:text-2xl shadow-lg active:scale-[0.99] transition flex items-center justify-center gap-2.5 border-b-4 border-amber-700">
                         <span>✨</span>
                         <span>Criar Nova Mesa</span>
                     </button>
                 </div>
 
                 <!-- Divisor -->
-                <div class="relative flex py-2 items-center mb-5">
+                <div class="relative flex py-1.5 items-center mb-3.5">
                     <div class="flex-grow border-t border-white/20"></div>
-                    <span class="flex-shrink mx-4 text-emerald-200 font-bold text-xs sm:text-sm uppercase">ou digite o código recebido</span>
+                    <span class="flex-shrink mx-3 text-emerald-200 font-bold text-[11px] sm:text-xs uppercase">ou digite o código recebido</span>
                     <div class="flex-grow border-t border-white/20"></div>
                 </div>
 
                 <!-- Entrar com Código (Convidado) -->
-                <div class="bg-black/30 p-4 rounded-2xl border border-white/15 mb-5">
-                    <label for="input-room-code" class="block text-sm sm:text-base font-bold text-sky-200 mb-2">
+                <div class="bg-black/30 p-3 sm:p-4 rounded-2xl border border-white/15 mb-3.5">
+                    <label for="input-room-code" class="block text-xs sm:text-sm font-bold text-sky-200 mb-1.5">
                         Código de 4 letras da mesa:
                     </label>
-                    <div class="flex flex-col sm:flex-row gap-3">
-                        <input type="text" id="input-room-code" maxlength="4" placeholder="EX: ABCD"
+                    <div class="flex flex-row gap-2 sm:gap-3">
+                        <input type="text" id="input-room-code" maxlength="4" placeholder="ABCD"
                             oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')"
-                            class="w-full sm:w-1/2 px-4 py-3.5 rounded-xl bg-white text-slate-900 font-black text-2xl text-center tracking-[0.25em] uppercase placeholder:text-slate-400 placeholder:tracking-normal placeholder:text-lg focus:outline-none focus:ring-4 focus:ring-sky-400">
+                            class="w-[44%] sm:w-1/2 px-2 py-2.5 sm:py-3.5 rounded-xl bg-white text-slate-900 font-black text-xl sm:text-2xl text-center tracking-[0.2em] uppercase placeholder:text-slate-400 placeholder:tracking-normal placeholder:text-base focus:outline-none focus:ring-4 focus:ring-sky-400">
                         <button id="btn-join-room" onclick="joinGuestRoom()"
-                            class="w-full sm:w-1/2 py-3.5 px-5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-black text-lg sm:text-xl shadow-lg active:scale-[0.99] transition border-b-4 border-sky-700">
-                            Entrar na Mesa ➔
+                            class="w-[56%] sm:w-1/2 py-2.5 sm:py-3.5 px-3 sm:px-5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-black text-base sm:text-xl shadow-lg active:scale-[0.99] transition border-b-4 border-sky-700 whitespace-nowrap">
+                            Entrar ➔
                         </button>
                     </div>
                 </div>
@@ -202,7 +229,7 @@
                 <!-- Opção Secundária: Treinar contra o Computador -->
                 <div class="pt-2 border-t border-white/15 text-center">
                     <button onclick="startSoloBotGame()"
-                        class="w-full py-3 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-emerald-100 font-bold text-sm sm:text-base border border-white/20 transition flex items-center justify-center gap-2">
+                        class="w-full py-2.5 sm:py-3 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-emerald-100 font-bold text-xs sm:text-base border border-white/20 transition flex items-center justify-center gap-2">
                         <span>🤖</span>
                         <span>Treinar Sozinho (Contra o Computador)</span>
                     </button>
@@ -212,40 +239,45 @@
     </main>
 
     <!-- ===================================================================== -->
-    <!-- TELA 2: SALA DE ESPERA DO HOST (COM LINK DIRETO E WHATSAPP)           -->
+    <!-- TELA 2: SALA DE ESPERA DO HOST (CABE INTEIRA EM 100dvh SEM CORTAR)    -->
     <!-- ===================================================================== -->
-    <section id="screen-waiting" class="hidden flex-1 flex items-center justify-center p-4 sm:p-6">
-        <div class="w-full max-w-lg bg-emerald-950/90 border-2 border-amber-400/60 rounded-3xl p-6 sm:p-8 shadow-2xl text-center">
-            <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-amber-400/20 border border-amber-400 flex items-center justify-center text-3xl animate-bounce">
-                📡
+    <section id="screen-waiting" class="hidden flex-1 flex items-center justify-center px-3 py-2.5 sm:p-6 overflow-y-auto">
+        <div class="w-full max-w-lg bg-emerald-950/90 border-2 border-amber-400/60 rounded-3xl px-4 py-4 sm:p-7 shadow-2xl text-center my-auto flex flex-col justify-between gap-2.5 sm:gap-4">
+            
+            <!-- Cabeçalho Compacto da Sala -->
+            <div>
+                <div class="w-11 h-11 sm:w-14 sm:h-14 mx-auto mb-1.5 sm:mb-2 rounded-2xl bg-amber-400/20 border border-amber-400 flex items-center justify-center text-2xl sm:text-3xl animate-bounce">
+                    📡
+                </div>
+                <h2 class="text-[clamp(1.3rem,5.5vw,1.85rem)] font-black text-white leading-tight">Mesa Aberta!</h2>
+                <p id="waiting-status-text" class="text-emerald-200 text-xs sm:text-base font-semibold mt-0.5">
+                    Aguardando sua companhia entrar...
+                </p>
             </div>
-            <h2 class="text-2xl sm:text-3xl font-black text-white mb-1">Mesa Aberta!</h2>
-            <p id="waiting-status-text" class="text-emerald-200 text-base sm:text-lg font-semibold mb-5">
-                Aguardando sua companhia entrar...
-            </p>
 
-            <!-- Código de 4 Letras em Destaque -->
-            <div class="bg-white text-slate-900 rounded-2xl py-4 px-4 mb-5 shadow-inner border-4 border-amber-400">
-                <span class="block text-xs font-extrabold uppercase tracking-widest text-slate-500 mb-1">Código da Mesa</span>
-                <span id="waiting-room-code" class="text-5xl sm:text-6xl font-black tracking-[0.2em] text-emerald-950 select-all">----</span>
+            <!-- Código de 4 Letras em Destaque (proporcional à tela móvel) -->
+            <div class="bg-white text-slate-900 rounded-2xl py-2.5 sm:py-4 px-3 shadow-inner border-3 sm:border-4 border-amber-400">
+                <span class="block text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-slate-500 mb-0.5">Código da Mesa</span>
+                <span id="waiting-room-code" class="block text-[clamp(2.25rem,11vw,3.5rem)] leading-none font-black tracking-[0.22em] pl-[0.22em] text-emerald-950 select-all">----</span>
             </div>
 
             <!-- Botões de Convite Direto -->
-            <div class="flex flex-col gap-3 mb-5">
+            <div class="flex flex-col gap-2 sm:gap-3">
                 <button onclick="shareWhatsApp()"
-                    class="w-full py-4 px-5 rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 font-black text-xl shadow-lg active:scale-95 transition flex items-center justify-center gap-2.5 border-b-4 border-emerald-900">
-                    <span class="text-2xl">💬</span>
+                    class="w-full py-3 sm:py-4 px-4 rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 font-black text-base sm:text-xl shadow-lg active:scale-95 transition flex items-center justify-center gap-2 border-b-4 border-emerald-900">
+                    <span class="text-xl sm:text-2xl leading-none">💬</span>
                     <span>Enviar Convite no WhatsApp</span>
                 </button>
 
                 <button onclick="copyDirectLink()"
-                    class="w-full py-3.5 px-5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-black text-lg shadow-lg active:scale-95 transition flex items-center justify-center gap-2 border-b-4 border-amber-700">
-                    <span>🔗</span>
+                    class="w-full py-2.5 sm:py-3.5 px-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-black text-sm sm:text-lg shadow-lg active:scale-95 transition flex items-center justify-center gap-2 border-b-4 border-amber-700">
+                    <span class="text-base sm:text-lg leading-none">🔗</span>
                     <span>Copiar Link Direto</span>
                 </button>
             </div>
 
-            <div class="p-3.5 rounded-xl bg-black/35 border border-white/10 text-emerald-100 text-xs sm:text-sm leading-relaxed">
+            <!-- Caixa de Dica sempre visível dentro da viewport -->
+            <div class="p-2.5 sm:p-3.5 rounded-xl bg-black/40 border border-white/15 text-emerald-100 text-[11px] sm:text-sm leading-snug">
                 💡 <strong>Dica:</strong> Mantenha esta tela aberta enquanto envia o link no WhatsApp. Assim que ela clicar no link e colocar o nome, o jogo começa na hora!
             </div>
         </div>
@@ -254,12 +286,12 @@
     <!-- ===================================================================== -->
     <!-- TELA 3: TELA DE CONECTANDO (PARA O CONVIDADO)                         -->
     <!-- ===================================================================== -->
-    <section id="screen-connecting" class="hidden flex-1 flex items-center justify-center p-4">
-        <div class="w-full max-w-md bg-emerald-950/95 border-2 border-sky-400 rounded-3xl p-8 text-center shadow-2xl">
-            <div class="w-16 h-16 mx-auto mb-4 rounded-full border-4 border-sky-400 border-t-transparent animate-spin"></div>
-            <h2 id="connecting-title" class="text-2xl font-black text-white mb-2">Conectando à mesa...</h2>
-            <p id="connecting-subtitle" class="text-emerald-200 text-base mb-6">
-                Estabelecendo ligação direta com quem criou a mesa.
+    <section id="screen-connecting" class="hidden flex-1 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-md bg-emerald-950/95 border-2 border-sky-400 rounded-3xl p-6 sm:p-8 text-center shadow-2xl my-auto">
+            <div class="w-14 h-14 mx-auto mb-4 rounded-full border-4 border-sky-400 border-t-transparent animate-spin"></div>
+            <h2 id="connecting-title" class="text-xl sm:text-2xl font-black text-white mb-2">Conectando à mesa...</h2>
+            <p id="connecting-subtitle" class="text-emerald-200 text-sm sm:text-base mb-6">
+                Estabelecendo ligação direta pelo navegador...
             </p>
             <button onclick="cancelAndReturnLobby()" class="px-6 py-3 rounded-xl bg-white/15 hover:bg-white/25 font-bold text-white text-sm">
                 Cancelar e Voltar
@@ -268,74 +300,74 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- TELA 4: MESA DO JOGO (PARTIDA EM ANDAMENTO)                           -->
+    <!-- TELA 4: MESA DO JOGO (100% VISÍVEL SEM SCROLL HORIZONTAL NO CELULAR)  -->
     <!-- ===================================================================== -->
-    <section id="screen-game" class="hidden flex-1 flex flex-col justify-between max-w-6xl w-full mx-auto p-2.5 sm:p-4 gap-2 sm:gap-3">
+    <section id="screen-game" class="hidden flex-1 flex flex-col justify-between max-w-6xl w-full mx-auto px-2 py-1.5 sm:p-4 gap-1.5 sm:gap-3 overflow-y-auto">
 
         <!-- BARRA DO OPONENTE E PLACAR -->
-        <div class="bg-black/35 border border-white/15 rounded-2xl p-3 sm:px-5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-3">
-                <div id="opponent-avatar" class="w-11 h-11 rounded-full bg-emerald-700 border-2 border-emerald-300 flex items-center justify-center text-xl font-black shadow">
+        <div class="bg-black/35 border border-white/15 rounded-2xl px-2.5 py-2 sm:px-5 sm:py-3 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                <div id="opponent-avatar" class="w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-full bg-emerald-700 border-2 border-emerald-300 flex items-center justify-center text-base sm:text-xl font-black shadow">
                     👤
                 </div>
-                <div>
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <span id="opponent-name" class="font-extrabold text-base sm:text-xl text-white">Oponente</span>
-                        <span id="opponent-por-uma-badge" class="hidden px-3 py-0.5 rounded-full bg-amber-400 text-emerald-950 font-black text-xs sm:text-sm animate-bounce shadow">
-                            ⚠️ ESTÁ POR UMA!
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span id="opponent-name" class="font-extrabold text-sm sm:text-xl text-white truncate">Oponente</span>
+                        <span id="opponent-por-uma-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-emerald-950 font-black text-[10px] sm:text-sm animate-bounce shadow whitespace-nowrap">
+                            ⚠️ POR UMA!
                         </span>
                     </div>
-                    <p id="opponent-cards-info" class="text-xs sm:text-sm text-emerald-200 font-semibold">9 cartas na mão</p>
+                    <p id="opponent-cards-info" class="text-[11px] sm:text-sm text-emerald-200 font-semibold">9 cartas na mão</p>
                 </div>
             </div>
 
-            <!-- Placar -->
-            <div class="flex items-center gap-3 sm:gap-4 bg-black/40 px-4 py-2 rounded-xl border border-white/10">
+            <!-- Placar Compacto -->
+            <div class="flex items-center gap-2 sm:gap-4 bg-black/45 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl border border-white/10 shrink-0">
                 <div class="text-center">
-                    <span id="score-me-label" class="block text-[11px] uppercase text-emerald-300 font-bold">Você</span>
-                    <span id="score-me" class="text-xl sm:text-2xl font-black text-amber-300">0</span>
+                    <span id="score-me-label" class="block text-[10px] sm:text-[11px] uppercase text-emerald-300 font-bold leading-none">Você</span>
+                    <span id="score-me" class="text-lg sm:text-2xl font-black text-amber-300 leading-tight">0</span>
                 </div>
-                <span class="text-white/40 font-black text-lg">×</span>
+                <span class="text-white/40 font-black text-base sm:text-lg">×</span>
                 <div class="text-center">
-                    <span id="score-opp" class="text-xl sm:text-2xl font-black text-white">0</span>
-                    <span id="score-opp-label" class="block text-[11px] uppercase text-emerald-300 font-bold">Oponente</span>
+                    <span id="score-opp" class="text-lg sm:text-2xl font-black text-white leading-tight">0</span>
+                    <span id="score-opp-label" class="block text-[10px] sm:text-[11px] uppercase text-emerald-300 font-bold leading-none">Oponente</span>
                 </div>
             </div>
         </div>
 
-        <!-- FAIXA DE TURNO (SUPER VISÍVEL E CLARA) -->
-        <div id="turn-banner" class="rounded-2xl py-3 px-4 text-center font-black text-lg sm:text-2xl shadow-lg transition-all duration-300 border-2">
+        <!-- FAIXA DE TURNO (COMPACTA E ALTA LEGIBILIDADE) -->
+        <div id="turn-banner" class="shrink-0 rounded-2xl py-2 px-3 sm:py-3 sm:px-4 text-center font-black text-sm sm:text-2xl shadow-lg transition-all duration-300 border-2 leading-snug">
             Preparando as cartas...
         </div>
 
         <!-- CENTRO DA MESA: MONTE DE COMPRA E LIXO -->
-        <div class="flex-1 flex flex-col items-center justify-center my-1">
-            <div class="flex items-center justify-center gap-6 sm:gap-14">
+        <div class="flex-1 flex flex-col items-center justify-center my-0.5 min-h-[155px] sm:min-h-[220px]">
+            <div class="flex items-center justify-center gap-5 sm:gap-14">
                 
                 <!-- MONTE DE COMPRAS -->
-                <div class="flex flex-col items-center gap-2">
+                <div class="flex flex-col items-center gap-1.5 sm:gap-2">
                     <button id="btn-deck" onclick="onDrawDeckClick()"
-                        class="relative w-28 h-40 sm:w-36 sm:h-52 rounded-2xl card-back flex flex-col items-center justify-center p-2 transition transform active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed">
+                        class="relative w-24 h-32 sm:w-36 sm:h-52 rounded-2xl card-back flex flex-col items-center justify-center p-1.5 sm:p-2 transition transform active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed">
                         <div class="w-full h-full rounded-xl border-2 border-white/40 flex flex-col items-center justify-center bg-blue-950/45">
-                            <span class="text-3xl sm:text-4xl mb-1">🃏</span>
-                            <span class="font-black text-white text-sm sm:text-base uppercase tracking-wider">Monte</span>
-                            <span id="deck-count" class="mt-1 px-2.5 py-0.5 rounded-full bg-black/60 text-amber-300 font-bold text-xs sm:text-sm">85 cartas</span>
+                            <span class="text-2xl sm:text-4xl mb-0.5 sm:mb-1">🃏</span>
+                            <span class="font-black text-white text-xs sm:text-base uppercase tracking-wider">Monte</span>
+                            <span id="deck-count" class="mt-1 px-2 py-0.5 rounded-full bg-black/60 text-amber-300 font-bold text-[10px] sm:text-sm">85 cartas</span>
                         </div>
                     </button>
                     <button id="btn-deck-label" onclick="onDrawDeckClick()"
-                        class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:bg-black/25 disabled:text-white/40 text-white font-extrabold text-xs sm:text-sm border border-white/20 shadow transition">
-                        Comprar do Monte
+                        class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 disabled:bg-black/25 disabled:text-white/40 text-white font-extrabold text-[11px] sm:text-sm border border-white/20 shadow transition whitespace-nowrap">
+                        Comprar Monte
                     </button>
                 </div>
 
                 <!-- LIXO (DESCARTE) -->
-                <div class="flex flex-col items-center gap-2">
+                <div class="flex flex-col items-center gap-1.5 sm:gap-2">
                     <div id="discard-slot" onclick="onDiscardSlotClick()"
-                        class="relative w-28 h-40 sm:w-36 sm:h-52 rounded-2xl border-2 border-dashed border-white/35 bg-black/25 flex items-center justify-center cursor-pointer transition">
-                        <span class="text-white/45 font-bold text-sm text-center px-2">Lixo Vazio</span>
+                        class="relative w-24 h-32 sm:w-36 sm:h-52 rounded-2xl border-2 border-dashed border-white/35 bg-black/25 flex items-center justify-center cursor-pointer transition">
+                        <span class="text-white/45 font-bold text-xs sm:text-sm text-center px-2">Lixo Vazio</span>
                     </div>
                     <button id="btn-discard-action" onclick="onDiscardSlotClick()"
-                        class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:bg-black/25 disabled:text-white/40 text-emerald-950 font-black text-xs sm:text-sm shadow transition">
+                        class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:bg-black/25 disabled:text-white/40 text-emerald-950 font-black text-[11px] sm:text-sm shadow transition whitespace-nowrap">
                         Pegar do Lixo
                     </button>
                 </div>
@@ -344,58 +376,60 @@
         </div>
 
         <!-- ÁREA DAS CARTAS DO JOGADOR -->
-        <div class="bg-black/40 border-t-2 border-white/20 rounded-3xl p-3 sm:p-4 shadow-2xl">
+        <div class="shrink-0 bg-black/45 border-t-2 border-white/20 rounded-2xl sm:rounded-3xl p-2 sm:p-4 shadow-2xl">
             
-            <!-- Botões de Organização e Ação -->
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-                <div class="flex items-center gap-1.5 sm:gap-2">
-                    <button onclick="sortHandBySuit()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white font-bold text-xs sm:text-sm border border-white/20 transition">
-                        ♠♥ Organizar Naipe
-                    </button>
-                    <button onclick="sortHandByRank()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white font-bold text-xs sm:text-sm border border-white/20 transition">
-                        123 Organizar Número
-                    </button>
+            <!-- Barra Unificada de Ações e Organização (Sempre visível ACIMA das cartas) -->
+            <div class="flex flex-col gap-1.5 mb-2">
+                <!-- Linha 1: Organização + Status Por Uma + Bater -->
+                <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="sortHandBySuit()" class="px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white font-bold text-[11px] sm:text-sm border border-white/20 transition whitespace-nowrap">
+                            ♠♥ Naipe
+                        </button>
+                        <button onclick="sortHandByRank()" class="px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white font-bold text-[11px] sm:text-sm border border-white/20 transition whitespace-nowrap">
+                            123 Número
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <!-- Indicador automático de Por Uma -->
+                        <span id="my-por-uma-badge" class="hidden px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-amber-400 text-emerald-950 font-black text-[11px] sm:text-sm shadow whitespace-nowrap">
+                            ✋ POR UMA!
+                        </span>
+
+                        <!-- Botão BATER E VENCER -->
+                        <button id="btn-batida" onclick="onDeclareBatidaClick()"
+                            class="hidden px-3 py-1.5 sm:px-5 sm:py-2 rounded-xl bg-gradient-to-r from-green-400 to-emerald-500 hover:from-green-300 hover:to-emerald-400 text-emerald-950 font-black text-xs sm:text-lg shadow-xl animate-pulse-green border-2 border-white transition active:scale-95 whitespace-nowrap">
+                            🏆 BATER!
+                        </button>
+                    </div>
                 </div>
 
-                <div class="flex items-center gap-2 flex-wrap">
-                    <!-- Indicador automático de Por Uma -->
-                    <span id="my-por-uma-badge" class="hidden px-3.5 py-2 rounded-xl bg-amber-400 text-emerald-950 font-black text-xs sm:text-sm shadow">
-                        ✋ Você está POR UMA!
-                    </span>
-
-                    <!-- Botão Descartar -->
-                    <button id="btn-discard-selected" onclick="onDiscardSelectedClick()" disabled
-                        class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:bg-white/10 disabled:text-white/35 text-white font-black text-xs sm:text-base shadow transition active:scale-95">
-                        Descartar Selecionada
+                <!-- Linha 2: Ações da Carta Selecionada (◄ Mover | Mover ► | Descartar) -->
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button id="btn-move-left" onclick="moveSelectedCard(-1)" disabled
+                        class="py-1.5 sm:py-2 px-2 rounded-xl bg-sky-600/85 hover:bg-sky-500 disabled:bg-white/10 disabled:text-white/35 active:scale-95 text-white font-black text-xs sm:text-sm transition whitespace-nowrap">
+                        ◄ Mover
                     </button>
-
-                    <!-- Botão BATER E VENCER (aparece automaticamente quando fecha os 3 jogos) -->
-                    <button id="btn-batida" onclick="onDeclareBatidaClick()"
-                        class="hidden px-5 py-2.5 rounded-xl bg-gradient-to-r from-green-400 to-emerald-500 hover:from-green-300 hover:to-emerald-400 text-emerald-950 font-black text-sm sm:text-lg shadow-xl animate-pulse-green border-2 border-white transition active:scale-95">
-                        🏆 BATER E VENCER!
+                    <button id="btn-move-right" onclick="moveSelectedCard(1)" disabled
+                        class="py-1.5 sm:py-2 px-2 rounded-xl bg-sky-600/85 hover:bg-sky-500 disabled:bg-white/10 disabled:text-white/35 active:scale-95 text-white font-black text-xs sm:text-sm transition whitespace-nowrap">
+                        Mover ►
+                    </button>
+                    <button id="btn-discard-selected" onclick="onDiscardSelectedClick()" disabled
+                        class="py-1.5 sm:py-2 px-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:bg-white/10 disabled:text-white/35 text-white font-black text-xs sm:text-sm shadow transition active:scale-95 whitespace-nowrap">
+                        Descartar
                     </button>
                 </div>
             </div>
 
             <!-- Instrução amigável -->
-            <p class="text-center text-xs sm:text-sm text-emerald-200/90 font-medium mb-2">
-                Toque em uma carta para selecioná-la. Use os botões <strong>Mover ◀ / ▶</strong> abaixo para arrumar seus jogos.
+            <p class="text-center text-[11px] sm:text-sm text-emerald-200/90 font-medium mb-1.5 leading-tight">
+                Toque em uma carta para selecionar e use <strong>◄ Mover / Mover ►</strong> ou <strong>Descartar</strong> acima.
             </p>
 
-            <!-- Cartas na Mão -->
-            <div id="player-hand-container" class="flex items-center justify-center flex-wrap gap-1.5 sm:gap-2.5 min-h-[135px] sm:min-h-[175px] py-2">
+            <!-- Grade Responsiva das Cartas na Mão (5 colunas fixas no celular com aspect-ratio 2.5/3.5) -->
+            <div id="player-hand-container" class="grid grid-cols-5 sm:flex sm:items-center sm:justify-center sm:flex-wrap gap-[5px] sm:gap-2.5 pt-2 pb-1">
                 <!-- Renderizado via JS -->
-            </div>
-
-            <!-- Controles de Mover Carta Selecionada -->
-            <div id="move-card-bar" class="hidden mt-2 pt-2.5 border-t border-white/15 flex items-center justify-center gap-3">
-                <span class="text-xs sm:text-sm text-amber-300 font-extrabold">Arrumar carta:</span>
-                <button onclick="moveSelectedCard(-1)" class="px-4 py-2 rounded-xl bg-white/20 hover:bg-white/30 active:scale-95 font-black text-sm">
-                    ◀ Mover
-                </button>
-                <button onclick="moveSelectedCard(1)" class="px-4 py-2 rounded-xl bg-white/20 hover:bg-white/30 active:scale-95 font-black text-sm">
-                    Mover ▶
-                </button>
             </div>
         </div>
 
@@ -404,30 +438,30 @@
     <!-- ===================================================================== -->
     <!-- MODAL DE FIM DE RODADA / VITÓRIA                                      -->
     <!-- ===================================================================== -->
-    <div id="modal-round-over" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-40 flex items-center justify-center p-4 overflow-y-auto">
-        <div class="w-full max-w-2xl bg-emerald-950 border-4 border-amber-400 rounded-3xl p-6 sm:p-8 shadow-2xl text-center my-auto">
-            <div class="text-5xl sm:text-6xl mb-2">🏆🎉</div>
+    <div id="modal-round-over" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-40 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="w-full max-w-2xl bg-emerald-950 border-4 border-amber-400 rounded-3xl p-5 sm:p-8 shadow-2xl text-center my-auto">
+            <div class="text-4xl sm:text-6xl mb-1.5">🏆🎉</div>
             <h2 id="winner-title" class="text-2xl sm:text-4xl font-black text-amber-300 mb-1">Alguém Bateu!</h2>
-            <p id="winner-subtitle" class="text-emerald-100 text-base sm:text-lg mb-5">Fechou os 3 jogos de 3 cartas:</p>
+            <p id="winner-subtitle" class="text-emerald-100 text-sm sm:text-lg mb-4 sm:mb-5">Fechou os 3 jogos de 3 cartas:</p>
 
             <!-- Os 3 Jogos Vencedores -->
-            <div id="winning-melds-container" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6"></div>
+            <div id="winning-melds-container" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-5"></div>
 
             <!-- Placar -->
-            <div class="bg-black/40 rounded-2xl p-4 mb-6 flex items-center justify-around border border-white/15">
+            <div class="bg-black/40 rounded-2xl p-3 sm:p-4 mb-5 flex items-center justify-around border border-white/15">
                 <div>
-                    <span id="modal-host-name" class="block text-sm text-emerald-200 font-bold">Jogador 1</span>
-                    <span id="modal-host-score" class="text-3xl font-black text-amber-300">0</span>
+                    <span id="modal-host-name" class="block text-xs sm:text-sm text-emerald-200 font-bold">Jogador 1</span>
+                    <span id="modal-host-score" class="text-2xl sm:text-3xl font-black text-amber-300">0</span>
                 </div>
-                <div class="text-lg font-black text-white/50">PLACAR</div>
+                <div class="text-base sm:text-lg font-black text-white/50">PLACAR</div>
                 <div>
-                    <span id="modal-guest-name" class="block text-sm text-emerald-200 font-bold">Jogador 2</span>
-                    <span id="modal-guest-score" class="text-3xl font-black text-amber-300">0</span>
+                    <span id="modal-guest-name" class="block text-xs sm:text-sm text-emerald-200 font-bold">Jogador 2</span>
+                    <span id="modal-guest-score" class="text-2xl sm:text-3xl font-black text-amber-300">0</span>
                 </div>
             </div>
 
             <button id="btn-next-round" onclick="onNewRoundClick()"
-                class="w-full py-4 px-6 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-emerald-950 font-black text-xl sm:text-2xl shadow-xl active:scale-95 transition border-b-4 border-amber-700">
+                class="w-full py-3.5 sm:py-4 px-5 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-emerald-950 font-black text-lg sm:text-2xl shadow-xl active:scale-95 transition border-b-4 border-amber-700">
                 🔄 Jogar Próxima Rodada
             </button>
         </div>
@@ -436,30 +470,30 @@
     <!-- ===================================================================== -->
     <!-- MODAL DE REGRAS SIMPLES                                               -->
     <!-- ===================================================================== -->
-    <div id="modal-rules" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-        <div class="w-full max-w-xl bg-slate-900 border-2 border-sky-400 rounded-3xl p-6 sm:p-8 shadow-2xl text-white my-auto max-h-[90vh] overflow-y-auto">
+    <div id="modal-rules" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="w-full max-w-xl bg-slate-900 border-2 border-sky-400 rounded-3xl p-5 sm:p-8 shadow-2xl text-white my-auto max-h-[88dvh] overflow-y-auto">
             <div class="flex items-center justify-between border-b border-white/15 pb-3 mb-4">
-                <h2 class="text-2xl font-black text-sky-300">📖 Regras Simples do Pife</h2>
-                <button onclick="closeModal('modal-rules')" class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 font-black text-xl">✕</button>
+                <h2 class="text-xl sm:text-2xl font-black text-sky-300">📖 Regras Simples do Pife</h2>
+                <button onclick="closeModal('modal-rules')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 font-black text-lg">✕</button>
             </div>
 
-            <div class="space-y-4 text-base sm:text-lg text-slate-200 leading-relaxed">
-                <div class="bg-white/5 p-4 rounded-2xl">
+            <div class="space-y-3.5 text-sm sm:text-lg text-slate-200 leading-relaxed">
+                <div class="bg-white/5 p-3.5 rounded-2xl">
                     <h3 class="font-black text-amber-300 mb-1">🎯 Como Ganhar</h3>
-                    <p>Você começa com <strong>9 cartas</strong>. O objetivo é formar <strong>3 jogos de 3 cartas</strong> (totalizando 9 cartas certas) e apertar <strong>"BATER E VENCER!"</strong>.</p>
+                    <p>Você começa com <strong>9 cartas</strong>. O objetivo é formar <strong>3 jogos de 3 cartas</strong> (totalizando 9 cartas certas) e apertar <strong>"BATER!"</strong>.</p>
                 </div>
 
-                <div class="bg-white/5 p-4 rounded-2xl">
+                <div class="bg-white/5 p-3.5 rounded-2xl">
                     <h3 class="font-black text-emerald-300 mb-1">🃏 Os 2 Tipos de Jogos</h3>
                     <ul class="list-disc pl-5 space-y-2">
                         <li><strong>Trinca:</strong> 3 cartas de <em>mesmo número/letra</em> e <strong>naipes diferentes</strong>.<br>
-                        <span class="text-sm text-slate-400">Exemplo: 8♠ 8♥ 8♦ (não vale repetir naipe na trinca).</span></li>
+                        <span class="text-xs sm:text-sm text-slate-400">Exemplo: 8♠ 8♥ 8♦ (não vale repetir naipe na trinca).</span></li>
                         <li><strong>Sequência:</strong> 3 cartas <em>seguidas</em> do <strong>mesmo naipe</strong>.<br>
-                        <span class="text-sm text-slate-400">Exemplo: 5♣ 6♣ 7♣. O Ás liga com o 2 (A-2-3) ou com o Rei (Q-K-A).</span></li>
+                        <span class="text-xs sm:text-sm text-slate-400">Exemplo: 5♣ 6♣ 7♣. O Ás liga com o 2 (A-2-3) ou com o Rei (Q-K-A).</span></li>
                     </ul>
                 </div>
 
-                <div class="bg-white/5 p-4 rounded-2xl">
+                <div class="bg-white/5 p-3.5 rounded-2xl">
                     <h3 class="font-black text-sky-300 mb-1">🔄 Na Sua Vez</h3>
                     <ol class="list-decimal pl-5 space-y-1">
                         <li><strong>Compre 1 carta:</strong> toque no <em>Monte</em> ou pegue a carta aberta do <em>Lixo</em>.</li>
@@ -469,7 +503,7 @@
                 </div>
             </div>
 
-            <button onclick="closeModal('modal-rules')" class="mt-6 w-full py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-black text-lg transition">
+            <button onclick="closeModal('modal-rules')" class="mt-5 w-full py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-black text-base sm:text-lg transition">
                 Entendi, voltar ao jogo!
             </button>
         </div>
@@ -480,8 +514,8 @@
     <!-- ===================================================================== -->
     <div id="modal-confirm-leave" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="w-full max-w-md bg-slate-900 border-2 border-rose-500 rounded-3xl p-6 text-center shadow-2xl">
-            <h3 class="text-2xl font-black text-white mb-2">Sair da Mesa?</h3>
-            <p class="text-slate-300 text-base mb-6">A partida atual será encerrada e você voltará para a tela inicial.</p>
+            <h3 class="text-xl sm:text-2xl font-black text-white mb-2">Sair da Mesa?</h3>
+            <p class="text-slate-300 text-sm sm:text-base mb-6">A partida atual será encerrada e você voltará para a tela inicial.</p>
             <div class="flex gap-3">
                 <button onclick="closeModal('modal-confirm-leave')" class="flex-1 py-3 rounded-xl bg-white/15 hover:bg-white/25 font-bold text-white">Cancelar</button>
                 <button onclick="leaveToLobby()" class="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 font-black text-white">Sim, Sair</button>
@@ -526,26 +560,38 @@
         let lastNotifiedTurnKey = '';
 
         // =====================================================================
-        // 2. INICIALIZAÇÃO E LEITURA DE LINK DE CONVITE (?mesa=ABCD)
+        // 2. INICIALIZAÇÃO E LEITURA DE LINK DE CONVITE (?sala=XXXX / ?mesa=XXXX / #sala=XXXX)
         // =====================================================================
-        window.addEventListener('DOMContentLoaded', () => {
+        function extractInviteCodeFromUrl() {
             const params = new URLSearchParams(window.location.search);
-            const mesaParam = params.get('mesa');
+            let raw = params.get('sala') || params.get('mesa') || '';
 
-            if (mesaParam) {
-                const cleanCode = mesaParam.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
-                if (cleanCode.length === 4) {
-                    document.getElementById('input-room-code').value = cleanCode;
-                    document.getElementById('invite-code-display').textContent = cleanCode;
-                    document.getElementById('btn-join-invited-text').textContent = `Entrar na Mesa ${cleanCode}`;
-                    document.getElementById('input-player-name').placeholder = "Vó";
-
-                    // Destaca fluxo de entrada rápida para a avó
-                    document.getElementById('default-welcome-box').classList.add('hidden');
-                    document.getElementById('normal-action-area').classList.add('hidden');
-                    document.getElementById('invite-welcome-box').classList.remove('hidden');
-                    document.getElementById('invite-action-area').classList.remove('hidden');
+            if (!raw && window.location.hash) {
+                const hashClean = window.location.hash.replace(/^#/, '');
+                const hashParams = new URLSearchParams(hashClean);
+                raw = hashParams.get('sala') || hashParams.get('mesa') || '';
+                if (!raw && /^[a-zA-Z0-9]{4}$/.test(hashClean)) {
+                    raw = hashClean;
                 }
+            }
+
+            const cleanCode = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+            return cleanCode.length === 4 ? cleanCode : null;
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const cleanCode = extractInviteCodeFromUrl();
+            if (cleanCode) {
+                document.getElementById('input-room-code').value = cleanCode;
+                document.getElementById('invite-code-display').textContent = cleanCode;
+                document.getElementById('btn-join-invited-text').textContent = `Entrar na Mesa ${cleanCode}`;
+                document.getElementById('input-player-name').placeholder = "Vó";
+
+                // Destaca fluxo de entrada rápida para a avó
+                document.getElementById('default-welcome-box').classList.add('hidden');
+                document.getElementById('normal-action-area').classList.add('hidden');
+                document.getElementById('invite-welcome-box').classList.remove('hidden');
+                document.getElementById('invite-action-area').classList.remove('hidden');
             }
         });
 
@@ -562,7 +608,7 @@
             const label = document.getElementById('conn-text');
             label.textContent = text;
 
-            dot.className = 'w-2.5 h-2.5 rounded-full ';
+            dot.className = 'w-2 h-2 shrink-0 rounded-full ';
             if (statusType === 'online') dot.className += 'bg-emerald-400';
             else if (statusType === 'waiting') dot.className += 'bg-amber-400 animate-ping';
             else if (statusType === 'error') dot.className += 'bg-rose-500';
@@ -673,13 +719,10 @@
         function isValidPair(twoCards) {
             if (!twoCards || twoCards.length !== 2) return false;
             const [a, b] = twoCards;
-            // Pré-trinca: mesmo número, naipes diferentes
             if (a.rank === b.rank && a.suit !== b.suit) return true;
-            // Pré-sequência: mesmo naipe e distância 1 ou 2 (ex: 4-5, 4-6, K-A, Q-A)
             if (a.suit === b.suit) {
                 const diff = Math.abs(a.rank - b.rank);
                 if (diff === 1 || diff === 2) return true;
-                // Ás (1) com Rei (13) ou Dama (12)
                 const ranks = [a.rank, b.rank].sort((x, y) => x - y);
                 if (ranks[0] === 1 && (ranks[1] === 13 || ranks[1] === 12)) return true;
             }
@@ -689,10 +732,8 @@
         // Detecção automática de "POR UMA": 8 cartas formam 2 jogos válidos de 3 + 1 pré-jogo de 2
         function checkIsPorUma(handCards) {
             if (!handCards || handCards.length < 8) return false;
-            // Se já bateu com 9, também está pronta
             if (handCards.length === 9 && findWinningMelds(handCards)) return true;
 
-            // Testa subconjuntos de 8 cartas (caso tenha 8 ou 9 cartas na mão)
             const subsetsOf8 = [];
             if (handCards.length === 8) {
                 subsetsOf8.push(handCards);
@@ -791,7 +832,6 @@
 
             peer.on('error', (err) => {
                 if (err.type === 'unavailable-id') {
-                    // Código em uso: gera outro automaticamente
                     roomCode = generateRoomCode();
                     document.getElementById('waiting-room-code').textContent = roomCode;
                     document.getElementById('header-room-code').textContent = roomCode;
@@ -809,7 +849,6 @@
                 showToast('Sua companhia entrou na mesa! 🎉', 'success');
                 playTone('success');
 
-                // Inicia batimento cardíaco para manter conexão P2P ativa no celular
                 if (heartbeatTimer) clearInterval(heartbeatTimer);
                 heartbeatTimer = setInterval(() => {
                     if (conn && conn.open) {
@@ -827,7 +866,6 @@
                     if (!authorativeState) {
                         initNewMatchState(myName, guestName);
                     } else {
-                        // Reconexão do convidado em partida já em andamento
                         authorativeState.guest.name = guestName;
                     }
                     syncAllClients();
@@ -966,10 +1004,10 @@
             const firstDiscard = deck.splice(0, 1);
 
             authorativeState = {
-                status: 'playing', // 'playing' | 'round_over'
+                status: 'playing',
                 roundNumber: 1,
-                turn: 'host', // 'host' | 'guest'
-                turnPhase: 'draw', // 'draw' | 'discard'
+                turn: 'host',
+                turnPhase: 'draw',
                 deck: deck,
                 discardPile: firstDiscard,
                 host: {
@@ -989,7 +1027,6 @@
             };
         }
 
-        // Constrói a visão privada de cada jogador (sem revelar as cartas da mão do oponente)
         function buildPrivateView(targetRole) {
             const st = authorativeState;
             const me = st[targetRole];
@@ -1025,24 +1062,20 @@
         function syncAllClients() {
             if (!authorativeState) return;
 
-            // Atualiza visão do Host (ou jogador Solo)
             clientView = buildPrivateView('host');
             syncLocalHand(clientView.myHand);
             renderGameScreen();
 
-            // Envia visão privada do Convidado pelo DataChannel P2P
             if (role === 'host' && conn && conn.open) {
                 const guestView = buildPrivateView('guest');
                 conn.send({ type: 'STATE_SYNC', view: guestView });
             }
 
-            // Se for modo Solo e for a vez do Computador, dispara jogada automática
             if (role === 'solo' && authorativeState.status === 'playing' && authorativeState.turn === 'guest') {
                 setTimeout(executeBotTurn, 900);
             }
         }
 
-        // Despacha ação (localmente se Host/Solo, ou envia via P2P se Convidado)
         function dispatchGameAction(action, payload = {}) {
             if (role === 'host' || role === 'solo') {
                 handleHostAction('host', action, payload);
@@ -1095,7 +1128,6 @@
                         candidate9 = [...playerObj.hand];
                     }
                 } else if (playerObj.hand.length === 10) {
-                    // Tenta primeiro descartar a carta selecionada pelo jogador
                     if (payload && payload.selectedCardId) {
                         const rem = playerObj.hand.filter(c => c.id !== payload.selectedCardId);
                         if (findWinningMelds(rem)) {
@@ -1103,7 +1135,6 @@
                             discardedCard = playerObj.hand.find(c => c.id === payload.selectedCardId);
                         }
                     }
-                    // Se não, encontra automaticamente a 10ª carta que sobra
                     if (!candidate9) {
                         for (let i = 0; i < playerObj.hand.length; i++) {
                             const rem = playerObj.hand.filter((_, idx) => idx !== i);
@@ -1131,7 +1162,6 @@
                 return;
             }
 
-            // Validação de turno para compras e descartes
             if (st.turn !== actorRole) return;
             const playerObj = st[actorRole];
 
@@ -1168,7 +1198,6 @@
             }
         }
 
-        // Inteligência Simples do Computador no Modo Treino
         function executeBotTurn() {
             const st = authorativeState;
             if (!st || st.status !== 'playing' || st.turn !== 'guest') return;
@@ -1176,7 +1205,6 @@
             const bot = st.guest;
             const topDiscard = st.discardPile[st.discardPile.length - 1];
 
-            // Decide se pega do lixo (se ajudar a formar trinca/sequência ou bater)
             let takeDiscard = false;
             if (topDiscard) {
                 const testHand = [...bot.hand, topDiscard];
@@ -1197,7 +1225,6 @@
 
             setTimeout(() => {
                 if (!authorativeState || authorativeState.status !== 'playing' || authorativeState.turn !== 'guest') return;
-                // Verifica se o computador bateu
                 for (let i = 0; i < bot.hand.length; i++) {
                     const rem = bot.hand.filter((_, idx) => idx !== i);
                     if (findWinningMelds(rem)) {
@@ -1205,7 +1232,6 @@
                         return;
                     }
                 }
-                // Escolhe carta mais isolada para descartar
                 let worstCard = bot.hand[0];
                 let lowestScore = 999;
                 for (const c of bot.hand) {
@@ -1236,7 +1262,6 @@
 
             localHand = [...kept, ...added];
 
-            // Seleciona automaticamente a carta recém-comprada
             if (added.length === 1 && clientView && clientView.isMyTurn && clientView.turnPhase === 'discard') {
                 selectedCardId = added[0].id;
             } else if (selectedCardId && !serverIds.has(selectedCardId)) {
@@ -1293,12 +1318,7 @@
 
         function onNewRoundClick() {
             playTone('success');
-            if (role === 'guest') {
-                // O convidado também pode iniciar a próxima rodada enviando o comando ao Host
-                dispatchGameAction('NEW_ROUND');
-            } else {
-                dispatchGameAction('NEW_ROUND');
-            }
+            dispatchGameAction('NEW_ROUND');
         }
 
         function selectCard(cardId) {
@@ -1348,19 +1368,14 @@
             if (!clientView) return;
             showScreen('screen-game');
 
-            // Atualiza dados do oponente e placar
             document.getElementById('opponent-name').textContent = clientView.oppName;
             document.getElementById('opponent-cards-info').textContent = `${clientView.oppHandCount} cartas na mão`;
             document.getElementById('score-me').textContent = clientView.myScore;
             document.getElementById('score-opp').textContent = clientView.oppScore;
 
-            const oppPorUma = document.getElementById('opponent-por-uma-badge');
-            oppPorUma.classList.toggle('hidden', !clientView.oppPorUma);
+            document.getElementById('opponent-por-uma-badge').classList.toggle('hidden', !clientView.oppPorUma);
+            document.getElementById('my-por-uma-badge').classList.toggle('hidden', !clientView.myPorUma);
 
-            const myPorUma = document.getElementById('my-por-uma-badge');
-            myPorUma.classList.toggle('hidden', !clientView.myPorUma);
-
-            // Faixa de Turno
             const turnBanner = document.getElementById('turn-banner');
             if (clientView.isMyTurn) {
                 const key = `${clientView.roundNumber}_${clientView.turnPhase}`;
@@ -1368,16 +1383,15 @@
                     playTone('turn');
                     lastNotifiedTurnKey = key;
                 }
-                turnBanner.className = "rounded-2xl py-3 px-4 text-center font-black text-lg sm:text-2xl shadow-lg border-2 bg-amber-400 text-emerald-950 border-white animate-pulse-gold";
+                turnBanner.className = "shrink-0 rounded-2xl py-2 px-3 sm:py-3 sm:px-4 text-center font-black text-sm sm:text-2xl shadow-lg border-2 bg-amber-400 text-emerald-950 border-white animate-pulse-gold leading-snug";
                 turnBanner.innerHTML = clientView.turnPhase === 'draw'
-                    ? `✨ SUA VEZ! <span class="font-bold text-base sm:text-xl block sm:inline">Compre 1 carta do Monte ou do Lixo.</span>`
-                    : `👉 SUA VEZ! <span class="font-bold text-base sm:text-xl block sm:inline">Escolha 1 carta para descartar.</span>`;
+                    ? `✨ SUA VEZ! <span class="font-bold text-xs sm:text-xl block sm:inline">Compre 1 carta do Monte ou do Lixo.</span>`
+                    : `👉 SUA VEZ! <span class="font-bold text-xs sm:text-xl block sm:inline">Escolha 1 carta para descartar.</span>`;
             } else {
-                turnBanner.className = "rounded-2xl py-3 px-4 text-center font-extrabold text-base sm:text-xl shadow border border-white/15 bg-black/45 text-emerald-200";
+                turnBanner.className = "shrink-0 rounded-2xl py-2 px-3 sm:py-3 sm:px-4 text-center font-extrabold text-sm sm:text-xl shadow border border-white/15 bg-black/45 text-emerald-200 leading-snug";
                 turnBanner.innerHTML = `⏳ Vez de <span class="text-white underline">${escapeHtml(clientView.oppName)}</span> jogar...`;
             }
 
-            // Monte e Lixo
             document.getElementById('deck-count').textContent = `${clientView.deckCount} cartas`;
             const canDraw = clientView.isMyTurn && clientView.turnPhase === 'draw';
             const canDiscard = clientView.isMyTurn && clientView.turnPhase === 'discard';
@@ -1395,20 +1409,20 @@
             if (clientView.topDiscard) {
                 const s = SUITS.find(x => x.id === clientView.topDiscard.suit);
                 discardSlot.innerHTML = `
-                    <div class="w-full h-full rounded-2xl playing-card flex flex-col justify-between p-2.5 sm:p-3.5 ${s.color}">
+                    <div class="w-full h-full rounded-2xl playing-card flex flex-col justify-between p-2 sm:p-3.5 ${s.color}">
                         <div class="flex items-center justify-between leading-none">
-                            <span class="text-2xl sm:text-4xl font-black">${clientView.topDiscard.label}</span>
-                            <span class="text-xl sm:text-3xl">${s.symbol}</span>
+                            <span class="text-xl sm:text-4xl font-black">${clientView.topDiscard.label}</span>
+                            <span class="text-lg sm:text-3xl">${s.symbol}</span>
                         </div>
-                        <div class="text-center text-4xl sm:text-6xl leading-none my-auto">${s.symbol}</div>
+                        <div class="text-center text-3xl sm:text-6xl leading-none my-auto">${s.symbol}</div>
                         <div class="flex items-center justify-between leading-none rotate-180">
-                            <span class="text-2xl sm:text-4xl font-black">${clientView.topDiscard.label}</span>
-                            <span class="text-xl sm:text-3xl">${s.symbol}</span>
+                            <span class="text-xl sm:text-4xl font-black">${clientView.topDiscard.label}</span>
+                            <span class="text-lg sm:text-3xl">${s.symbol}</span>
                         </div>
                     </div>
                 `;
             } else {
-                discardSlot.innerHTML = `<span class="text-white/45 font-bold text-sm text-center px-2">Lixo Vazio</span>`;
+                discardSlot.innerHTML = `<span class="text-white/45 font-bold text-xs sm:text-sm text-center px-2">Lixo Vazio</span>`;
             }
 
             if (canDraw && clientView.topDiscard) {
@@ -1416,24 +1430,23 @@
                 discardSlot.classList.remove('ring-rose-400');
                 btnDiscardAction.disabled = false;
                 btnDiscardAction.textContent = 'Pegar do Lixo';
-                btnDiscardAction.className = 'px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-black text-xs sm:text-sm shadow transition';
+                btnDiscardAction.className = 'px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-black text-[11px] sm:text-sm shadow transition whitespace-nowrap';
             } else if (canDiscard) {
                 discardSlot.classList.add('ring-4', 'ring-rose-400');
                 discardSlot.classList.remove('ring-amber-400');
                 btnDiscardAction.disabled = !selectedCardId;
                 btnDiscardAction.textContent = 'Jogar no Lixo';
-                btnDiscardAction.className = 'px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 disabled:bg-black/25 disabled:text-white/40 text-white font-black text-xs sm:text-sm shadow transition';
+                btnDiscardAction.className = 'px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-rose-500 hover:bg-rose-400 disabled:bg-black/25 disabled:text-white/40 text-white font-black text-[11px] sm:text-sm shadow transition whitespace-nowrap';
             } else {
                 discardSlot.classList.remove('ring-4', 'ring-amber-400', 'ring-rose-400');
                 btnDiscardAction.disabled = true;
                 btnDiscardAction.textContent = 'Lixo';
-                btnDiscardAction.className = 'px-4 py-2 rounded-xl bg-black/25 text-white/40 font-bold text-xs sm:text-sm';
+                btnDiscardAction.className = 'px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-black/25 text-white/40 font-bold text-[11px] sm:text-sm whitespace-nowrap';
             }
 
             renderPlayerHand();
             updateControlsState();
 
-            // Modal de Fim de Rodada
             const modalRound = document.getElementById('modal-round-over');
             if (clientView.status === 'round_over') {
                 renderRoundOverModal();
@@ -1454,31 +1467,37 @@
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.onclick = () => selectCard(card.id);
-                btn.className = `playing-card relative w-[70px] h-[105px] sm:w-[98px] sm:h-[146px] md:w-[108px] md:h-[160px] rounded-xl sm:rounded-2xl flex flex-col justify-between p-1.5 sm:p-2.5 cursor-pointer focus:outline-none ${s.color} ${isSelected ? 'selected' : ''}`;
+                btn.className = `playing-card relative w-full aspect-[2.5/3.5] sm:w-[92px] sm:h-[132px] md:w-[104px] md:h-[148px] rounded-lg sm:rounded-2xl flex flex-col justify-between p-[3px] px-[4px] sm:p-2 cursor-pointer focus:outline-none ${s.color} ${isSelected ? 'selected' : ''}`;
 
                 btn.innerHTML = `
-                    <div class="flex flex-col items-start leading-none">
-                        <span class="text-lg sm:text-2xl md:text-3xl font-black tracking-tighter">${card.label}</span>
-                        <span class="text-base sm:text-xl md:text-2xl">${s.symbol}</span>
+                    <div class="flex items-center gap-[1px] sm:gap-1 leading-none self-start">
+                        <span class="text-[clamp(0.75rem,3.3vw,1.1rem)] sm:text-xl font-black tracking-tighter">${card.label}</span>
+                        <span class="text-[clamp(0.7rem,3vw,1rem)] sm:text-lg">${s.symbol}</span>
                     </div>
-                    <div class="text-2xl sm:text-4xl md:text-5xl leading-none self-center">${s.symbol}</div>
-                    <div class="flex flex-col items-start leading-none rotate-180 self-end">
-                        <span class="text-lg sm:text-2xl md:text-3xl font-black tracking-tighter">${card.label}</span>
-                        <span class="text-base sm:text-xl md:text-2xl">${s.symbol}</span>
+                    <div class="flex-1 flex items-center justify-center text-[clamp(1.1rem,4.5vw,1.8rem)] sm:text-4xl leading-none">
+                        ${s.symbol}
+                    </div>
+                    <div class="leading-none self-end rotate-180 text-[clamp(0.65rem,2.6vw,0.85rem)] sm:text-base font-black tracking-tighter">
+                        ${card.label}${s.symbol}
                     </div>
                 `;
                 container.appendChild(btn);
             });
-
-            document.getElementById('move-card-bar').classList.toggle('hidden', !selectedCardId);
         }
 
         function updateControlsState() {
             if (!clientView) return;
-            const btnDiscard = document.getElementById('btn-discard-selected');
-            btnDiscard.disabled = !(clientView.isMyTurn && clientView.turnPhase === 'discard' && selectedCardId);
+            const selectedIdx = selectedCardId ? localHand.findIndex(c => c.id === selectedCardId) : -1;
+            const hasSelection = selectedIdx !== -1;
 
-            // Verifica se a mão atual permite BATER!
+            const btnMoveLeft = document.getElementById('btn-move-left');
+            const btnMoveRight = document.getElementById('btn-move-right');
+            if (btnMoveLeft) btnMoveLeft.disabled = !(hasSelection && selectedIdx > 0);
+            if (btnMoveRight) btnMoveRight.disabled = !(hasSelection && selectedIdx < localHand.length - 1);
+
+            const btnDiscard = document.getElementById('btn-discard-selected');
+            btnDiscard.disabled = !(clientView.isMyTurn && clientView.turnPhase === 'discard' && hasSelection);
+
             let canBatida = false;
             if (localHand.length === 9 && findWinningMelds(localHand)) {
                 canBatida = true;
@@ -1514,22 +1533,22 @@
                 clientView.winningMelds.forEach((grp, idx) => {
                     const typeName = isValidTrinca(grp) ? 'Trinca' : 'Sequência';
                     const box = document.createElement('div');
-                    box.className = 'bg-black/45 border border-amber-400/50 rounded-2xl p-3 flex flex-col items-center';
+                    box.className = 'bg-black/45 border border-amber-400/50 rounded-2xl p-2.5 sm:p-3 flex flex-col items-center';
 
-                    let cardsHtml = '<div class="flex items-center justify-center gap-1.5 mt-2">';
+                    let cardsHtml = '<div class="flex items-center justify-center gap-1.5 mt-1.5">';
                     grp.forEach(c => {
                         const s = SUITS.find(x => x.id === c.suit);
                         cardsHtml += `
-                            <div class="w-12 h-16 sm:w-14 sm:h-20 rounded-lg bg-white shadow flex flex-col items-center justify-center ${s.color} font-black">
-                                <span class="text-base sm:text-lg leading-none">${c.label}</span>
-                                <span class="text-lg sm:text-xl leading-none">${s.symbol}</span>
+                            <div class="w-11 h-15 sm:w-14 sm:h-20 rounded-lg bg-white shadow flex flex-col items-center justify-center ${s.color} font-black py-1">
+                                <span class="text-sm sm:text-lg leading-none">${c.label}</span>
+                                <span class="text-base sm:text-xl leading-none">${s.symbol}</span>
                             </div>
                         `;
                     });
                     cardsHtml += '</div>';
 
                     box.innerHTML = `
-                        <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Jogo ${idx + 1} • ${typeName}</span>
+                        <span class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-amber-300">Jogo ${idx + 1} • ${typeName}</span>
                         ${cardsHtml}
                     `;
                     meldsContainer.appendChild(box);
@@ -1542,7 +1561,7 @@
         // =====================================================================
         function getDirectInviteUrl() {
             const baseUrl = window.location.origin + window.location.pathname;
-            return `${baseUrl}?mesa=${roomCode}`;
+            return `${baseUrl}?sala=${roomCode}#sala=${roomCode}`;
         }
 
         function shareWhatsApp() {
@@ -1587,7 +1606,6 @@
             localHand = [];
             selectedCardId = null;
 
-            // Remove parâmetro ?mesa= da barra de endereço sem recarregar
             if (window.history && window.history.replaceState) {
                 window.history.replaceState({}, document.title, window.location.pathname);
             }
@@ -1610,11 +1628,11 @@
         function toggleSound() {
             soundEnabled = !soundEnabled;
             document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
-            document.getElementById('sound-label').textContent = soundEnabled ? 'Som Ligado' : 'Sem Som';
+            document.getElementById('sound-label').textContent = soundEnabled ? 'Som' : 'Mudo';
             if (soundEnabled) playTone('click');
         }
 
-        // Síntese de áudio leve via Web Audio API nativa (zero dependências externas)
+        // Síntese de áudio leve via Web Audio API nativa
         let audioCtx = null;
         function playTone(type) {
             if (!soundEnabled) return;
@@ -1656,7 +1674,7 @@
                 warning: 'bg-amber-900 border-amber-400 text-amber-100',
                 error: 'bg-rose-950 border-rose-400 text-rose-100'
             };
-            toast.className = `px-5 py-3.5 rounded-2xl border-2 shadow-2xl font-bold text-sm sm:text-base text-center transition-all duration-300 ${styles[type] || styles.info}`;
+            toast.className = `px-4 py-3 rounded-2xl border-2 shadow-2xl font-bold text-xs sm:text-base text-center transition-all duration-300 ${styles[type] || styles.info}`;
             toast.textContent = message;
             container.appendChild(toast);
 
