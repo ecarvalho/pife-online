@@ -3248,51 +3248,51 @@
 
             // 1. Jogos completos de 3 cartas (trincas ou sequências)
             let foundComplete = true;
-            while (foundComplete) {
-                foundComplete = false;
-                const rem = localHand.filter(c => !usedIds.has(c.id));
-                if (rem.length < 3) break;
-
-                outerLoop:
-                for (let i = 0; i < rem.length - 2; i++) {
-                    for (let j = i + 1; j < rem.length - 1; j++) {
-                        for (let k = j + 1; k < rem.length; k++) {
-                            const triplet = [rem[i], rem[j], rem[k]];
-                            if (isValidMeld(triplet)) {
-                                const sortedTriplet = [...triplet].sort((a, b) => (a.rank - b.rank) || (suitOrder[a.suit] - suitOrder[b.suit]));
-                                sortedTriplet.forEach(c => {
-                                    usedIds.add(c.id);
-                                    arranged.push(c);
-                                });
-                                foundComplete = true;
-                                break outerLoop;
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 2. Duplas que faltam apenas 1 carta para fechar jogo
+            // 2. Duplas que faltam apenas 1 carta para fechar jogo + cartas encadeadas (ex: K♥ K♣ Q♣ ou 9♠ 9♦ 10♦)
             let foundPair = true;
             while (foundPair) {
                 foundPair = false;
                 const rem = localHand.filter(c => !usedIds.has(c.id));
                 if (rem.length < 2) break;
 
-                pairLoop:
+                // Prioriza a dupla de maior valor e naipes mais variados
+                const candidates = [];
                 for (let i = 0; i < rem.length - 1; i++) {
                     for (let j = i + 1; j < rem.length; j++) {
                         const pair = [rem[i], rem[j]];
                         if (isValidPair(pair)) {
-                            const sortedPair = [...pair].sort((a, b) => (a.rank - b.rank) || (suitOrder[a.suit] - suitOrder[b.suit]));
-                            sortedPair.forEach(c => {
-                                usedIds.add(c.id);
-                                arranged.push(c);
-                            });
-                            foundPair = true;
-                            break pairLoop;
+                            const isSameRank = pair[0].rank === pair[1].rank;
+                            const weight = (isSameRank ? 100 : 50) + Math.max(pair[0].rank, pair[1].rank);
+                            candidates.push({ pair, weight });
                         }
                     }
+                }
+
+                if (candidates.length > 0) {
+                    candidates.sort((a, b) => b.weight - a.weight);
+                    const bestPair = candidates[0].pair;
+                    const sortedPair = [...bestPair].sort((a, b) => (a.rank - b.rank) || (suitOrder[a.suit] - suitOrder[b.suit]));
+                    const cluster = [...sortedPair];
+
+                    sortedPair.forEach(c => usedIds.add(c.id));
+
+                    // Verifica se alguma carta restante forma dupla (trinca ou sequência) com uma carta da dupla
+                    let attached = true;
+                    while (attached) {
+                        attached = false;
+                        const leftover = localHand.filter(c => !usedIds.has(c.id));
+                        for (const candidateCard of leftover) {
+                            if (cluster.some(member => isValidPair([member, candidateCard]))) {
+                                usedIds.add(candidateCard.id);
+                                cluster.push(candidateCard);
+                                attached = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    cluster.forEach(c => arranged.push(c));
+                    foundPair = true;
                 }
             }
 
