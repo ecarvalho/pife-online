@@ -58,6 +58,41 @@
             z-index: 20;
         }
 
+        /* Carta em estado de arraste ativo (pointer / touch / mouse) */
+        .playing-card.dragging-source {
+            opacity: 0.28;
+            transform: scale(0.95);
+        }
+
+        /* Indicador visual do ponto de inserção durante o arraste */
+        .playing-card.drop-target-before {
+            box-shadow: -5px 0 0 0 #38bdf8, 0 6px 14px rgba(56, 189, 248, 0.45);
+        }
+
+        .playing-card.drop-target-after {
+            box-shadow: 5px 0 0 0 #38bdf8, 0 6px 14px rgba(56, 189, 248, 0.45);
+        }
+
+        /* Destaque do Lixo quando uma carta da mão está sendo arrastada sobre ele */
+        .discard-drop-hover {
+            border-color: #fb7185 !important;
+            background-color: rgba(244, 63, 94, 0.22) !important;
+            transform: scale(1.04);
+            box-shadow: 0 0 22px rgba(251, 113, 133, 0.75), 0 0 0 4px rgba(251, 113, 133, 0.45);
+        }
+
+        /* Carta flutuante que acompanha o dedo ou cursor durante o arraste */
+        #floating-drag-card {
+            position: fixed;
+            left: 0;
+            top: 0;
+            pointer-events: none;
+            z-index: 90;
+            transform-origin: center center;
+            will-change: transform;
+            filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.55));
+        }
+
         /* Verso do Baralho (Monte fechado) */
         .card-back {
             background-color: #1e3a8a;
@@ -380,14 +415,13 @@
             
             <!-- Barra Unificada de Ações e Organização (Sempre visível ACIMA das cartas) -->
             <div class="flex flex-col gap-1.5 mb-2">
-                <!-- Linha 1: Organização + Status Por Uma + Bater -->
+                <!-- Linha 1: Botão Único Organizar Jogos + Status Por Uma + Bater -->
                 <div class="flex items-center justify-between gap-1.5 flex-wrap">
                     <div class="flex items-center gap-1.5">
-                        <button onclick="sortHandBySuit()" class="px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white font-bold text-[11px] sm:text-sm border border-white/20 transition whitespace-nowrap">
-                            ♠♥ Naipe
-                        </button>
-                        <button onclick="sortHandByRank()" class="px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white font-bold text-[11px] sm:text-sm border border-white/20 transition whitespace-nowrap">
-                            123 Número
+                        <button onclick="sortHandByGamePotential()"
+                            class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/35 text-amber-200 active:scale-95 font-black text-xs sm:text-sm border border-amber-400/50 transition whitespace-nowrap flex items-center gap-1.5">
+                            <span>🧩</span>
+                            <span>Organizar Jogos</span>
                         </button>
                     </div>
 
@@ -405,35 +439,28 @@
                     </div>
                 </div>
 
-                <!-- Linha 2: Ações da Carta Selecionada (◄ Mover | Mover ► | Descartar) -->
-                <div class="grid grid-cols-3 gap-1.5">
-                    <button id="btn-move-left" onclick="moveSelectedCard(-1)" disabled
-                        class="py-1.5 sm:py-2 px-2 rounded-xl bg-sky-600/85 hover:bg-sky-500 disabled:bg-white/10 disabled:text-white/35 active:scale-95 text-white font-black text-xs sm:text-sm transition whitespace-nowrap">
-                        ◄ Mover
-                    </button>
-                    <button id="btn-move-right" onclick="moveSelectedCard(1)" disabled
-                        class="py-1.5 sm:py-2 px-2 rounded-xl bg-sky-600/85 hover:bg-sky-500 disabled:bg-white/10 disabled:text-white/35 active:scale-95 text-white font-black text-xs sm:text-sm transition whitespace-nowrap">
-                        Mover ►
-                    </button>
+                <!-- Linha 2: Ação de Descartar Selecionada -->
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-[11px] sm:text-sm text-emerald-200/90 font-medium leading-tight">
+                        Arraste uma carta para reordenar ou jogue direto no <strong>Lixo</strong>.
+                    </p>
                     <button id="btn-discard-selected" onclick="onDiscardSelectedClick()" disabled
-                        class="py-1.5 sm:py-2 px-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:bg-white/10 disabled:text-white/35 text-white font-black text-xs sm:text-sm shadow transition active:scale-95 whitespace-nowrap">
+                        class="shrink-0 py-1.5 sm:py-2 px-3.5 sm:px-4 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:bg-white/10 disabled:text-white/35 text-white font-black text-xs sm:text-sm shadow transition active:scale-95 whitespace-nowrap">
                         Descartar
                     </button>
                 </div>
             </div>
 
-            <!-- Instrução amigável -->
-            <p class="text-center text-[11px] sm:text-sm text-emerald-200/90 font-medium mb-1.5 leading-tight">
-                Toque em uma carta para selecionar e use <strong>◄ Mover / Mover ►</strong> ou <strong>Descartar</strong> acima.
-            </p>
-
-            <!-- Grade Responsiva das Cartas na Mão (5 colunas fixas no celular com aspect-ratio 2.5/3.5) -->
+            <!-- Grade Responsiva das Cartas na Mão (touch-action: none apenas nas cartas/área de arraste) -->
             <div id="player-hand-container" class="grid grid-cols-5 sm:flex sm:items-center sm:justify-center sm:flex-wrap gap-[5px] sm:gap-2.5 pt-2 pb-1">
                 <!-- Renderizado via JS -->
             </div>
         </div>
 
     </section>
+
+    <!-- Carta flutuante usada no arraste por ponteiro (mouse e toque) -->
+    <div id="floating-drag-card" class="hidden"></div>
 
     <!-- ===================================================================== -->
     <!-- MODAL DE FIM DE RODADA / VITÓRIA                                      -->
@@ -559,10 +586,10 @@
         let soundEnabled = true;
         let lastNotifiedTurnKey = '';
 
-        // =====================================================================
-        // 2. INICIALIZAÇÃO E LEITURA DE LINK DE CONVITE (?sala=XXXX / ?mesa=XXXX / #sala=XXXX)
-        // =====================================================================
-        function extractInviteCodeFromUrl() {
+        // Estado de arraste unificado (mouse + toque via Pointer Events)
+        const DRAG_THRESHOLD_PX = 7;
+        let dragSession = null;
+        let suppressNextClickCardId = null;
             const params = new URLSearchParams(window.location.search);
             let raw = params.get('sala') || params.get('mesa') || '';
 
@@ -1322,10 +1349,325 @@
         }
 
         function selectCard(cardId) {
+            if (suppressNextClickCardId === cardId) {
+                suppressNextClickCardId = null;
+                return;
+            }
             playTone('click');
             selectedCardId = (selectedCardId === cardId) ? null : cardId;
             renderPlayerHand();
             updateControlsState();
+        }
+
+        // Calcula o quanto uma carta contribui para formar trincas ou sequências (incluindo A-2-3 e Q-K-A)
+        function scoreCardForMelds(card, hand) {
+            let score = 0;
+            for (const other of hand) {
+                if (other.id === card.id) continue;
+
+                // Potencial de trinca: mesmo valor e naipes diferentes
+                if (other.rank === card.rank && other.suit !== card.suit) {
+                    score += 12;
+                }
+
+                // Potencial de sequência: mesmo naipe e proximidade (incluindo volta no Ás 1 <-> 13)
+                if (other.suit === card.suit) {
+                    const directDiff = Math.abs(other.rank - card.rank);
+                    const wrapDiff = Math.min(
+                        Math.abs((other.rank === 1 ? 14 : other.rank) - (card.rank === 1 ? 14 : card.rank)),
+                        Math.abs((other.rank === 13 ? 0 : other.rank) - (card.rank === 13 ? 0 : card.rank))
+                    );
+                    const minDiff = Math.min(directDiff, wrapDiff);
+
+                    if (minDiff === 1) score += 14;       // Dupla consecutiva (ex: 4♠-5♠, A♠-2♠, Q♠-K♠)
+                    else if (minDiff === 2) score += 8; // Dupla com 1 carta no meio (ex: 4♠ e 6♠ faltando 5♠)
+                }
+            }
+            return score;
+        }
+
+        // Organiza a mão priorizando jogos/duplas com potencial de jogo e deixando avulsas no final por número
+        function sortHandByGamePotential() {
+            if (!localHand || localHand.length === 0) return;
+
+            const suitOrder = { H: 1, S: 2, D: 3, C: 4 };
+            const withMeta = localHand.map((card, originalIndex) => ({
+                card,
+                originalIndex,
+                meldScore: scoreCardForMelds(card, localHand)
+            }));
+
+            withMeta.sort((a, b) => {
+                const aHasPotential = a.meldScore > 0;
+                const bHasPotential = b.meldScore > 0;
+
+                // 1. Cartas com potencial de jogo (jogos prontos e duplas) vêm antes das avulsas
+                if (aHasPotential !== bHasPotential) {
+                    return aHasPotential ? -1 : 1;
+                }
+
+                // 2. Entre cartas com potencial, agrupa por maior afinidade/valor e naipe
+                if (aHasPotential && bHasPotential) {
+                    if (a.meldScore !== b.meldScore) return b.meldScore - a.meldScore;
+                    if (a.card.rank !== b.card.rank) return a.card.rank - b.card.rank;
+                    return (suitOrder[a.card.suit] || 9) - (suitOrder[b.card.suit] || 9);
+                }
+
+                // 3. Cartas avulsas no final ordenadas pelo número/valor (e desempate por naipe)
+                if (a.card.rank !== b.card.rank) return a.card.rank - b.card.rank;
+                return (suitOrder[a.card.suit] || 9) - (suitOrder[b.card.suit] || 9);
+            });
+
+            localHand = withMeta.map(item => item.card);
+            playTone('card');
+            renderPlayerHand();
+            updateControlsState();
+            showToast('Mão organizada por possibilidade de jogos!', 'info');
+        }
+
+        // =====================================================================
+        // ARRASTAR E SOLTAR (POINTER EVENTS: MÃO <-> MÃO E MÃO -> LIXO)
+        // =====================================================================
+        function buildCardFaceMarkup(card) {
+            const s = SUITS.find(x => x.id === card.suit);
+            return `
+                <div class="flex items-center gap-[1px] sm:gap-1 leading-none self-start">
+                    <span class="text-[clamp(0.75rem,3.3vw,1.1rem)] sm:text-xl font-black tracking-tighter">${card.label}</span>
+                    <span class="text-[clamp(0.7rem,3vw,1rem)] sm:text-lg">${s.symbol}</span>
+                </div>
+                <div class="flex-1 flex items-center justify-center text-[clamp(1.1rem,4.5vw,1.8rem)] sm:text-4xl leading-none">
+                    ${s.symbol}
+                </div>
+                <div class="leading-none self-end rotate-180 text-[clamp(0.65rem,2.6vw,0.85rem)] sm:text-base font-black tracking-tighter">
+                    ${card.label}${s.symbol}
+                </div>
+            `;
+        }
+
+        function clearDragVisualIndicators() {
+            const container = document.getElementById('player-hand-container');
+            if (container) {
+                container.querySelectorAll('.playing-card').forEach(el => {
+                    el.classList.remove('dragging-source', 'drop-target-before', 'drop-target-after');
+                });
+            }
+            const discardSlot = document.getElementById('discard-slot');
+            if (discardSlot) {
+                discardSlot.classList.remove('discard-drop-hover');
+            }
+            const floating = document.getElementById('floating-drag-card');
+            if (floating) {
+                floating.classList.add('hidden');
+                floating.innerHTML = '';
+            }
+        }
+
+        function startFloatingCardPreview(sourceEl, card, clientX, clientY) {
+            const floating = document.getElementById('floating-drag-card');
+            if (!floating || !sourceEl) return;
+
+            const s = SUITS.find(x => x.id === card.suit);
+            const rect = sourceEl.getBoundingClientRect();
+
+            floating.className = `playing-card rounded-lg sm:rounded-2xl flex flex-col justify-between p-[3px] px-[4px] sm:p-2 ${s.color}`;
+            floating.style.width = `${Math.max(54, rect.width)}px`;
+            floating.style.height = `${Math.max(76, rect.height)}px`;
+            floating.innerHTML = buildCardFaceMarkup(card);
+            floating.classList.remove('hidden');
+
+            updateFloatingCardPosition(clientX, clientY, rect.width, rect.height);
+        }
+
+        function updateFloatingCardPosition(clientX, clientY, width = 76, height = 108) {
+            const floating = document.getElementById('floating-drag-card');
+            if (!floating || floating.classList.contains('hidden')) return;
+            const x = Math.round(clientX - width / 2);
+            const y = Math.round(clientY - height / 2);
+            floating.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.06) rotate(-2deg)`;
+        }
+
+        function evaluateDropTargetAtPoint(clientX, clientY) {
+            const discardSlot = document.getElementById('discard-slot');
+            const canDropOnDiscard = !!(clientView && clientView.isMyTurn && clientView.turnPhase === 'discard');
+
+            if (discardSlot && canDropOnDiscard) {
+                const dRect = discardSlot.getBoundingClientRect();
+                const pad = 10;
+                if (
+                    clientX >= dRect.left - pad &&
+                    clientX <= dRect.right + pad &&
+                    clientY >= dRect.top - pad &&
+                    clientY <= dRect.bottom + pad
+                ) {
+                    return { type: 'discard' };
+                }
+            }
+
+            const container = document.getElementById('player-hand-container');
+            if (!container) return null;
+
+            const cardButtons = Array.from(container.querySelectorAll('.playing-card'));
+            for (const btn of cardButtons) {
+                const targetId = btn.dataset.cardId;
+                if (!targetId || targetId === dragSession.cardId) continue;
+
+                const r = btn.getBoundingClientRect();
+                if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+                    const insertAfter = clientX > r.left + r.width / 2;
+                    return { type: 'hand', targetCardId: targetId, insertAfter };
+                }
+            }
+
+            // Fallback horizontal na linha da mão para reordenação mais fluida no toque
+            let closest = null;
+            let bestDist = Infinity;
+            for (const btn of cardButtons) {
+                const targetId = btn.dataset.cardId;
+                if (!targetId || targetId === dragSession.cardId) continue;
+                const r = btn.getBoundingClientRect();
+                if (clientY >= r.top - 24 && clientY <= r.bottom + 24) {
+                    const centerX = r.left + r.width / 2;
+                    const dist = Math.abs(clientX - centerX);
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        closest = {
+                            type: 'hand',
+                            targetCardId: targetId,
+                            insertAfter: clientX > centerX
+                        };
+                    }
+                }
+            }
+            return closest;
+        }
+
+        function applyDragHoverVisuals(target) {
+            const container = document.getElementById('player-hand-container');
+            const discardSlot = document.getElementById('discard-slot');
+
+            if (container) {
+                container.querySelectorAll('.playing-card').forEach(el => {
+                    el.classList.remove('drop-target-before', 'drop-target-after');
+                });
+            }
+            if (discardSlot) {
+                discardSlot.classList.remove('discard-drop-hover');
+            }
+
+            if (!target) return;
+
+            if (target.type === 'discard' && discardSlot) {
+                discardSlot.classList.add('discard-drop-hover');
+            } else if (target.type === 'hand' && container) {
+                const targetEl = container.querySelector(`[data-card-id="${target.targetCardId}"]`);
+                if (targetEl) {
+                    targetEl.classList.add(target.insertAfter ? 'drop-target-after' : 'drop-target-before');
+                }
+            }
+        }
+
+        function handleCardPointerDown(e, card, sourceEl) {
+            if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+
+            dragSession = {
+                pointerId: e.pointerId,
+                cardId: card.id,
+                card: card,
+                startX: e.clientX,
+                startY: e.clientY,
+                sourceEl: sourceEl,
+                rect: sourceEl.getBoundingClientRect(),
+                active: false,
+                currentTarget: null
+            };
+
+            window.addEventListener('pointermove', handleWindowPointerMove, { passive: false });
+            window.addEventListener('pointerup', handleWindowPointerUp);
+            window.addEventListener('pointercancel', handleWindowPointerCancel);
+        }
+
+        function handleWindowPointerMove(e) {
+            if (!dragSession || e.pointerId !== dragSession.pointerId) return;
+
+            const dx = e.clientX - dragSession.startX;
+            const dy = e.clientY - dragSession.startY;
+            const dist = Math.hypot(dx, dy);
+
+            if (!dragSession.active) {
+                if (dist < DRAG_THRESHOLD_PX) return;
+                dragSession.active = true;
+                suppressNextClickCardId = dragSession.cardId;
+                if (dragSession.sourceEl) {
+                    dragSession.sourceEl.classList.add('dragging-source');
+                }
+                startFloatingCardPreview(dragSession.sourceEl, dragSession.card, e.clientX, e.clientY);
+            }
+
+            if (dragSession.active) {
+                if (e.cancelable) e.preventDefault();
+                updateFloatingCardPosition(e.clientX, e.clientY, dragSession.rect.width, dragSession.rect.height);
+                const target = evaluateDropTargetAtPoint(e.clientX, e.clientY);
+                dragSession.currentTarget = target;
+                applyDragHoverVisuals(target);
+            }
+        }
+
+        function finalizeDragSession(wasCancelled = false) {
+            window.removeEventListener('pointermove', handleWindowPointerMove);
+            window.removeEventListener('pointerup', handleWindowPointerUp);
+            window.removeEventListener('pointercancel', handleWindowPointerCancel);
+
+            const session = dragSession;
+            dragSession = null;
+            clearDragVisualIndicators();
+
+            if (!session || !session.active || wasCancelled) {
+                setTimeout(() => {
+                    if (session && suppressNextClickCardId === session.cardId) {
+                        suppressNextClickCardId = null;
+                    }
+                }, 0);
+                return;
+            }
+
+            const target = session.currentTarget;
+            if (!target) return;
+
+            if (target.type === 'discard') {
+                if (clientView && clientView.isMyTurn && clientView.turnPhase === 'discard') {
+                    playTone('discard');
+                    if (selectedCardId === session.cardId) selectedCardId = null;
+                    dispatchGameAction('DISCARD', { cardId: session.cardId });
+                } else {
+                    showToast('Você só pode descartar na sua vez após comprar!', 'warning');
+                }
+                return;
+            }
+
+            if (target.type === 'hand') {
+                const fromIndex = localHand.findIndex(c => c.id === session.cardId);
+                const targetIndex = localHand.findIndex(c => c.id === target.targetCardId);
+                if (fromIndex !== -1 && targetIndex !== -1 && fromIndex !== targetIndex) {
+                    const [moved] = localHand.splice(fromIndex, 1);
+                    let insertIndex = targetIndex + (target.insertAfter ? 1 : 0);
+                    if (fromIndex < targetIndex) insertIndex -= 1;
+                    insertIndex = Math.max(0, Math.min(localHand.length, insertIndex));
+                    localHand.splice(insertIndex, 0, moved);
+                    playTone('click');
+                    renderPlayerHand();
+                    updateControlsState();
+                }
+            }
+        }
+
+        function handleWindowPointerUp(e) {
+            if (!dragSession || e.pointerId !== dragSession.pointerId) return;
+            finalizeDragSession(false);
+        }
+
+        function handleWindowPointerCancel(e) {
+            if (!dragSession || e.pointerId !== dragSession.pointerId) return;
+            finalizeDragSession(true);
         }
 
         function moveSelectedCard(dir) {
@@ -1466,21 +1808,13 @@
 
                 const btn = document.createElement('button');
                 btn.type = 'button';
+                btn.dataset.cardId = card.id;
+                btn.style.touchAction = 'none';
                 btn.onclick = () => selectCard(card.id);
-                btn.className = `playing-card relative w-full aspect-[2.5/3.5] sm:w-[92px] sm:h-[132px] md:w-[104px] md:h-[148px] rounded-lg sm:rounded-2xl flex flex-col justify-between p-[3px] px-[4px] sm:p-2 cursor-pointer focus:outline-none ${s.color} ${isSelected ? 'selected' : ''}`;
+                btn.onpointerdown = (e) => handleCardPointerDown(e, card, btn);
+                btn.className = `playing-card relative w-full aspect-[2.5/3.5] sm:w-[92px] sm:h-[132px] md:w-[104px] md:h-[148px] rounded-lg sm:rounded-2xl flex flex-col justify-between p-[3px] px-[4px] sm:p-2 cursor-grab active:cursor-grabbing focus:outline-none ${s.color} ${isSelected ? 'selected' : ''}`;
 
-                btn.innerHTML = `
-                    <div class="flex items-center gap-[1px] sm:gap-1 leading-none self-start">
-                        <span class="text-[clamp(0.75rem,3.3vw,1.1rem)] sm:text-xl font-black tracking-tighter">${card.label}</span>
-                        <span class="text-[clamp(0.7rem,3vw,1rem)] sm:text-lg">${s.symbol}</span>
-                    </div>
-                    <div class="flex-1 flex items-center justify-center text-[clamp(1.1rem,4.5vw,1.8rem)] sm:text-4xl leading-none">
-                        ${s.symbol}
-                    </div>
-                    <div class="leading-none self-end rotate-180 text-[clamp(0.65rem,2.6vw,0.85rem)] sm:text-base font-black tracking-tighter">
-                        ${card.label}${s.symbol}
-                    </div>
-                `;
+                btn.innerHTML = buildCardFaceMarkup(card);
                 container.appendChild(btn);
             });
         }
@@ -1489,11 +1823,6 @@
             if (!clientView) return;
             const selectedIdx = selectedCardId ? localHand.findIndex(c => c.id === selectedCardId) : -1;
             const hasSelection = selectedIdx !== -1;
-
-            const btnMoveLeft = document.getElementById('btn-move-left');
-            const btnMoveRight = document.getElementById('btn-move-right');
-            if (btnMoveLeft) btnMoveLeft.disabled = !(hasSelection && selectedIdx > 0);
-            if (btnMoveRight) btnMoveRight.disabled = !(hasSelection && selectedIdx < localHand.length - 1);
 
             const btnDiscard = document.getElementById('btn-discard-selected');
             btnDiscard.disabled = !(clientView.isMyTurn && clientView.turnPhase === 'discard' && hasSelection);
