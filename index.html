@@ -4,13 +4,132 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Pife em Família - Jogue Online</title>
+
+    <!-- Meta tags PWA para Android, Chrome, Edge e iOS/Safari -->
+    <meta name="theme-color" content="#0b3d24">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Pife">
+    <meta name="description" content="Jogo de Pife online em família, com cartas grandes e conexão direta entre dispositivos.">
+
+    <!-- Links dinâmicos de Manifesto e Ícone Apple Touch (preenchidos antes do load) -->
+    <link id="pwa-manifest-link" rel="manifest" href="">
+    <link id="apple-touch-icon-link" rel="apple-touch-icon" href="">
+    <link id="favicon-link" rel="icon" type="image/png" href="">
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- PeerJS para conexão direta P2P entre navegadores sem servidor próprio -->
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <!-- Fonte Inter para leitura clara e confortável -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
-    
+
+    <!-- Bootstrap imediato do Manifesto PWA e Ícones PNG via Canvas -->
+    <script>
+        (function bootstrapPwaAssets() {
+            function renderAppIconDataUrl(size) {
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+
+                // Fundo verde feltro com bordas arredondadas
+                const radius = Math.round(size * 0.22);
+                ctx.fillStyle = '#0b3d24';
+                ctx.beginPath();
+                ctx.moveTo(radius, 0);
+                ctx.lineTo(size - radius, 0);
+                ctx.quadraticCurveTo(size, 0, size, radius);
+                ctx.lineTo(size, size - radius);
+                ctx.quadraticCurveTo(size, size, size - radius, size);
+                ctx.lineTo(radius, size);
+                ctx.quadraticCurveTo(0, size, 0, size - radius);
+                ctx.lineTo(0, radius);
+                ctx.quadraticCurveTo(0, 0, radius, 0);
+                ctx.closePath();
+                ctx.fill();
+
+                // Moldura dourada interna
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = Math.max(3, Math.round(size * 0.035));
+                const pad = Math.round(size * 0.08);
+                ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
+
+                // Carta esquerda (Espadas)
+                ctx.save();
+                ctx.translate(size * 0.41, size * 0.50);
+                ctx.rotate(-0.16);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(-size * 0.17, -size * 0.24, size * 0.34, size * 0.48);
+                ctx.fillStyle = '#0f172a';
+                ctx.font = `900 ${Math.round(size * 0.23)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('♠', 0, 0);
+                ctx.restore();
+
+                // Carta direita (Copas)
+                ctx.save();
+                ctx.translate(size * 0.59, size * 0.52);
+                ctx.rotate(0.16);
+                ctx.fillStyle = '#fffbeb';
+                ctx.fillRect(-size * 0.17, -size * 0.24, size * 0.34, size * 0.48);
+                ctx.fillStyle = '#dc2626';
+                ctx.font = `900 ${Math.round(size * 0.23)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('♥', 0, 0);
+                ctx.restore();
+
+                return canvas.toDataURL('image/png');
+            }
+
+            try {
+                const icon192 = renderAppIconDataUrl(192);
+                const icon512 = renderAppIconDataUrl(512);
+
+                const appleLink = document.getElementById('apple-touch-icon-link');
+                const favLink = document.getElementById('favicon-link');
+                if (appleLink) appleLink.href = icon192;
+                if (favLink) favLink.href = icon192;
+
+                const manifestObj = {
+                    name: 'Pife em Família',
+                    short_name: 'Pife',
+                    description: 'Jogue Pife online à distância com a família.',
+                    start_url: window.location.href.split('?')[0].split('#')[0],
+                    scope: './',
+                    display: 'standalone',
+                    orientation: 'portrait',
+                    background_color: '#0b3d24',
+                    theme_color: '#0b3d24',
+                    icons: [
+                        {
+                            src: icon192,
+                            sizes: '192x192',
+                            type: 'image/png',
+                            purpose: 'any maskable'
+                        },
+                        {
+                            src: icon512,
+                            sizes: '512x512',
+                            type: 'image/png',
+                            purpose: 'any maskable'
+                        }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const manifestLink = document.getElementById('pwa-manifest-link');
+                if (manifestLink) manifestLink.href = manifestUrl;
+            } catch (e) {
+                console.warn('Aviso ao configurar manifesto PWA:', e);
+            }
+        })();
+    </script>
+
     <style>
         :root {
             --sat: env(safe-area-inset-top, 0px);
@@ -32,9 +151,12 @@
             padding-bottom: var(--sab);
             padding-left: var(--sal);
             padding-right: var(--sar);
-            background-color: #14452f;
-            background-image: radial-gradient(circle at 50% 35%, #1e6344 0%, #113a27 70%, #0a2418 100%);
+            background-color: #0b3d24;
+            background-image: radial-gradient(circle at 50% 35%, #195e3d 0%, #0e4429 70%, #082918 100%);
             user-select: none;
+            -webkit-user-select: none;
+        }
+
         /* Estilo das Cartas com alto contraste e overflow contido */
         .playing-card {
             background: linear-gradient(155deg, #ffffff 0%, #faf8f2 100%);
@@ -132,7 +254,7 @@
     <header class="w-full shrink-0 bg-black/45 backdrop-blur-sm border-b border-white/15 px-2.5 py-2 sm:px-5 sm:py-2.5 z-30">
         <div class="max-w-6xl mx-auto flex items-center justify-between gap-1.5 sm:gap-3">
             
-            <!-- Bloco Esquerdo: Ícone + Título + Status/Mesa (com min-w-0 para nunca empurrar os botões) -->
+            <!-- Bloco Esquerdo: Ícone + Título + Status/Mesa -->
             <div class="flex items-center gap-2 min-w-0 flex-1">
                 <div class="w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-xl bg-amber-400 text-emerald-950 font-black flex items-center justify-center text-base sm:text-xl shadow">
                     ♠♥
@@ -153,8 +275,15 @@
                 </div>
             </div>
 
-            <!-- Bloco Direito: Botões compactos que cabem inteiros em 360px -->
+            <!-- Bloco Direito: Botões compactos -->
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <!-- Botão Instalar App (PWA) -->
+                <button id="btn-install-header" onclick="triggerPwaInstall()" title="Instalar como aplicativo"
+                    class="hidden h-9 sm:h-auto px-2.5 sm:px-3 sm:py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 active:scale-95 transition flex items-center justify-center gap-1 text-xs sm:text-sm font-black shadow whitespace-nowrap">
+                    <span class="text-sm sm:text-base leading-none">📲</span>
+                    <span class="hidden xs:inline sm:inline">Instalar App</span>
+                </button>
+
                 <!-- Botão de Som -->
                 <button onclick="toggleSound()" title="Ativar ou desativar sons"
                     class="w-9 h-9 sm:w-auto sm:h-auto sm:px-3 sm:py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center gap-1.5 text-sm font-bold border border-white/20">
@@ -182,7 +311,7 @@
     <div id="toast-container" class="fixed top-16 sm:top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-[92%] max-w-md"></div>
 
     <!-- ===================================================================== -->
-    <!-- TELA 1: LOBBY / INÍCIO (ADAPTADO PARA CONVITE DIRETO VIA URL/HASH)    -->
+    <!-- TELA 1: LOBBY / INÍCIO                                                -->
     <!-- ===================================================================== -->
     <main id="screen-lobby" class="flex-1 flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
         <div class="w-full max-w-xl bg-emerald-950/90 border-2 border-emerald-500/40 rounded-3xl p-4 sm:p-7 shadow-2xl backdrop-blur-md my-auto">
@@ -197,7 +326,7 @@
             <!-- Cabeçalho Padrão -->
             <div id="default-welcome-box" class="text-center mb-4 sm:mb-5">
                 <span class="inline-block px-3 py-0.5 rounded-full bg-amber-400/20 text-amber-300 font-bold text-[11px] sm:text-xs mb-1.5 border border-amber-400/30">
-                    Conexão Direta P2P • Sem Cadastro
+                    Conexão Direta P2P • App Instalável
                 </span>
                 <h2 class="text-[clamp(1.35rem,5vw,1.875rem)] font-black text-white leading-tight">Vamos jogar Pife?</h2>
                 <p class="text-emerald-100/90 text-xs sm:text-base mt-1 leading-snug">
@@ -261,12 +390,18 @@
                     </div>
                 </div>
 
-                <!-- Opção Secundária: Treinar contra o Computador -->
-                <div class="pt-2 border-t border-white/15 text-center">
+                <!-- Opções Secundárias: Jogar Sozinho (Treino) + Instalar App -->
+                <div class="pt-2 border-t border-white/15 flex flex-col gap-2">
                     <button onclick="startSoloBotGame()"
                         class="w-full py-2.5 sm:py-3 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-emerald-100 font-bold text-xs sm:text-base border border-white/20 transition flex items-center justify-center gap-2">
                         <span>🤖</span>
-                        <span>Treinar Sozinho (Contra o Computador)</span>
+                        <span>Jogar Sozinho (Treino)</span>
+                    </button>
+
+                    <button id="btn-install-lobby" onclick="triggerPwaInstall()"
+                        class="hidden w-full py-2.5 sm:py-3 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 font-extrabold text-xs sm:text-sm border border-emerald-400/40 transition flex items-center justify-center gap-2">
+                        <span>📲</span>
+                        <span>Instalar App na Tela Inicial</span>
                     </button>
                 </div>
             </div>
@@ -274,12 +409,11 @@
     </main>
 
     <!-- ===================================================================== -->
-    <!-- TELA 2: SALA DE ESPERA DO HOST (CABE INTEIRA EM 100dvh SEM CORTAR)    -->
+    <!-- TELA 2: SALA DE ESPERA DO HOST                                        -->
     <!-- ===================================================================== -->
     <section id="screen-waiting" class="hidden flex-1 flex items-center justify-center px-3 py-2.5 sm:p-6 overflow-y-auto">
         <div class="w-full max-w-lg bg-emerald-950/90 border-2 border-amber-400/60 rounded-3xl px-4 py-4 sm:p-7 shadow-2xl text-center my-auto flex flex-col justify-between gap-2.5 sm:gap-4">
             
-            <!-- Cabeçalho Compacto da Sala -->
             <div>
                 <div class="w-11 h-11 sm:w-14 sm:h-14 mx-auto mb-1.5 sm:mb-2 rounded-2xl bg-amber-400/20 border border-amber-400 flex items-center justify-center text-2xl sm:text-3xl animate-bounce">
                     📡
@@ -290,7 +424,7 @@
                 </p>
             </div>
 
-            <!-- Código de 4 Letras em Destaque (proporcional à tela móvel) -->
+            <!-- Código de 4 Letras em Destaque -->
             <div class="bg-white text-slate-900 rounded-2xl py-2.5 sm:py-4 px-3 shadow-inner border-3 sm:border-4 border-amber-400">
                 <span class="block text-[10px] sm:text-xs font-extrabold uppercase tracking-widest text-slate-500 mb-0.5">Código da Mesa</span>
                 <span id="waiting-room-code" class="block text-[clamp(2.25rem,11vw,3.5rem)] leading-none font-black tracking-[0.22em] pl-[0.22em] text-emerald-950 select-all">----</span>
@@ -311,7 +445,6 @@
                 </button>
             </div>
 
-            <!-- Caixa de Dica sempre visível dentro da viewport -->
             <div class="p-2.5 sm:p-3.5 rounded-xl bg-black/40 border border-white/15 text-emerald-100 text-[11px] sm:text-sm leading-snug">
                 💡 <strong>Dica:</strong> Mantenha esta tela aberta enquanto envia o link no WhatsApp. Assim que ela clicar no link e colocar o nome, o jogo começa na hora!
             </div>
@@ -335,7 +468,7 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- TELA 4: MESA DO JOGO (100% VISÍVEL SEM SCROLL HORIZONTAL NO CELULAR)  -->
+    <!-- TELA 4: MESA DO JOGO                                                  -->
     <!-- ===================================================================== -->
     <section id="screen-game" class="hidden flex-1 flex flex-col justify-between max-w-6xl w-full mx-auto px-2 py-1.5 sm:p-4 gap-1.5 sm:gap-3 overflow-y-auto">
 
@@ -370,7 +503,7 @@
             </div>
         </div>
 
-        <!-- FAIXA DE TURNO (COMPACTA E ALTA LEGIBILIDADE) -->
+        <!-- FAIXA DE TURNO -->
         <div id="turn-banner" class="shrink-0 rounded-2xl py-2 px-3 sm:py-3 sm:px-4 text-center font-black text-sm sm:text-2xl shadow-lg transition-all duration-300 border-2 leading-snug">
             Preparando as cartas...
         </div>
@@ -413,7 +546,7 @@
         <!-- ÁREA DAS CARTAS DO JOGADOR -->
         <div class="shrink-0 bg-black/45 border-t-2 border-white/20 rounded-2xl sm:rounded-3xl p-2 sm:p-4 shadow-2xl">
             
-            <!-- Barra Unificada de Ações e Organização (Sempre visível ACIMA das cartas) -->
+            <!-- Barra Unificada de Ações e Organização -->
             <div class="flex flex-col gap-1.5 mb-2">
                 <!-- Linha 1: Botão Único Organizar Jogos + Status Por Uma + Bater -->
                 <div class="flex items-center justify-between gap-1.5 flex-wrap">
@@ -451,7 +584,7 @@
                 </div>
             </div>
 
-            <!-- Grade Responsiva das Cartas na Mão (touch-action: none apenas nas cartas/área de arraste) -->
+            <!-- Grade Responsiva das Cartas na Mão -->
             <div id="player-hand-container" class="grid grid-cols-5 sm:flex sm:items-center sm:justify-center sm:flex-wrap gap-[5px] sm:gap-2.5 pt-2 pb-1">
                 <!-- Renderizado via JS -->
             </div>
@@ -461,6 +594,38 @@
 
     <!-- Carta flutuante usada no arraste por ponteiro (mouse e toque) -->
     <div id="floating-drag-card" class="hidden"></div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL DE INSTRUÇÕES DE INSTALAÇÃO (iOS / SAFARI OU NAVEGADOR MANUAL)  -->
+    <!-- ===================================================================== -->
+    <div id="modal-install-help" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-md bg-slate-900 border-2 border-emerald-400 rounded-3xl p-6 text-white shadow-2xl my-auto">
+            <div class="flex items-center justify-between border-b border-white/15 pb-3 mb-4">
+                <h3 class="text-xl font-black text-emerald-300">📲 Instalar o App no Celular</h3>
+                <button onclick="closeModal('modal-install-help')" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 font-black text-lg">✕</button>
+            </div>
+            <div id="install-help-body" class="space-y-3.5 text-sm sm:text-base text-slate-200 leading-relaxed">
+                <div class="bg-white/5 p-3.5 rounded-2xl">
+                    <p class="font-black text-amber-300 mb-1">🍎 No iPhone ou iPad (Safari):</p>
+                    <ol class="list-decimal pl-5 space-y-1">
+                        <li>Toque no botão <strong>Compartilhar</strong> (quadrado com seta para cima ⬆️) na barra do navegador.</li>
+                        <li>Role para baixo e toque em <strong>"Adicionar à Tela de Início"</strong>.</li>
+                        <li>Toque em <strong>Adicionar</strong> no canto superior direito.</li>
+                    </ol>
+                </div>
+                <div class="bg-white/5 p-3.5 rounded-2xl">
+                    <p class="font-black text-sky-300 mb-1">🤖 No Android (Chrome / Brave / Edge):</p>
+                    <ol class="list-decimal pl-5 space-y-1">
+                        <li>Toque nos <strong>3 pontinhos (⋮)</strong> no canto do navegador.</li>
+                        <li>Escolha <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong>.</li>
+                    </ol>
+                </div>
+            </div>
+            <button onclick="closeModal('modal-install-help')" class="mt-5 w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-black text-base transition">
+                Entendi!
+            </button>
+        </div>
+    </div>
 
     <!-- ===================================================================== -->
     <!-- MODAL DE FIM DE RODADA / VITÓRIA                                      -->
@@ -524,7 +689,7 @@
                     <h3 class="font-black text-sky-300 mb-1">🔄 Na Sua Vez</h3>
                     <ol class="list-decimal pl-5 space-y-1">
                         <li><strong>Compre 1 carta:</strong> toque no <em>Monte</em> ou pegue a carta aberta do <em>Lixo</em>.</li>
-                        <li><strong>Descarte 1 carta:</strong> toque na carta que você não quer e aperte <em>Descartar</em>.</li>
+                        <li><strong>Descarte 1 carta:</strong> arraste a carta que você não quer para o <em>Lixo</em> (ou toque nela e aperte <em>Descartar</em>).</li>
                         <li>Quando faltar só 1 carta para fechar seus 3 jogos, o jogo avisa automaticamente que você está <strong>Por Uma</strong>!</li>
                     </ol>
                 </div>
@@ -551,9 +716,121 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- LÓGICA COMPLETA: P2P PEERJS + HOST AUTORITATIVO + REGRAS DO PIFE      -->
+    <!-- LÓGICA COMPLETA: PWA + P2P PEERJS + HOST AUTORITATIVO + REGRAS PIFE   -->
     <!-- ===================================================================== -->
     <script>
+        // =====================================================================
+        // 0. SERVICE WORKER INLINE E INSTALAÇÃO PWA (ANDROID + iOS)
+        // =====================================================================
+        let deferredInstallPrompt = null;
+
+        function isRunningStandalone() {
+            return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        }
+
+        function isIosSafari() {
+            const ua = window.navigator.userAgent;
+            const isIos = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            return isIos;
+        }
+
+        function updateInstallButtonsVisibility() {
+            const headerBtn = document.getElementById('btn-install-header');
+            const lobbyBtn = document.getElementById('btn-install-lobby');
+
+            if (isRunningStandalone()) {
+                if (headerBtn) headerBtn.classList.add('hidden');
+                if (lobbyBtn) lobbyBtn.classList.add('hidden');
+                return;
+            }
+
+            if (deferredInstallPrompt || isIosSafari()) {
+                if (headerBtn) headerBtn.classList.remove('hidden');
+                if (lobbyBtn) lobbyBtn.classList.remove('hidden');
+            }
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            updateInstallButtonsVisibility();
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            updateInstallButtonsVisibility();
+            showToast('Aplicativo instalado com sucesso! 🎉', 'success');
+        });
+
+        async function triggerPwaInstall() {
+            if (deferredInstallPrompt) {
+                try {
+                    deferredInstallPrompt.prompt();
+                    const choice = await deferredInstallPrompt.userChoice;
+                    if (choice && choice.outcome === 'accepted') {
+                        deferredInstallPrompt = null;
+                        updateInstallButtonsVisibility();
+                    }
+                } catch (err) {
+                    openModal('modal-install-help');
+                }
+            } else {
+                openModal('modal-install-help');
+            }
+        }
+
+        function registerInlineServiceWorker() {
+            if (!('serviceWorker' in navigator)) return;
+            if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') return;
+
+            const swCode = `
+                const CACHE_NAME = 'pife-familia-v1';
+                const ASSETS = [
+                    './',
+                    'https://cdn.tailwindcss.com',
+                    'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
+                    'https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap'
+                ];
+
+                self.addEventListener('install', (event) => {
+                    event.waitUntil(
+                        caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
+                    );
+                    self.skipWaiting();
+                });
+
+                self.addEventListener('activate', (event) => {
+                    event.waitUntil(
+                        caches.keys().then((keys) =>
+                            Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+                        )
+                    );
+                    self.clients.claim();
+                });
+
+                self.addEventListener('fetch', (event) => {
+                    if (event.request.method !== 'GET') return;
+                    event.respondWith(
+                        fetch(event.request)
+                            .then((res) => {
+                                const copy = res.clone();
+                                caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                                return res;
+                            })
+                            .catch(() => caches.match(event.request))
+                    );
+                });
+            `;
+
+            try {
+                const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                const swUrl = URL.createObjectURL(swBlob);
+                navigator.serviceWorker.register(swUrl).catch(() => {});
+            } catch (e) {
+                // Ignora caso o navegador restrinja SW via Blob URL
+            }
+        }
+
         // =====================================================================
         // 1. CONFIGURAÇÃO GLOBAL E ESTADO DO APLICATIVO
         // =====================================================================
@@ -590,13 +867,18 @@
         const DRAG_THRESHOLD_PX = 7;
         let dragSession = null;
         let suppressNextClickCardId = null;
+
+        // =====================================================================
+        // 2. DETECÇÃO AUTOMÁTICA DE CONVITE NA URL (?mesa=ABCD ou ?sala=ABCD)
+        // =====================================================================
+        function extractInviteCodeFromUrl() {
             const params = new URLSearchParams(window.location.search);
-            let raw = params.get('sala') || params.get('mesa') || '';
+            let raw = params.get('mesa') || params.get('sala') || '';
 
             if (!raw && window.location.hash) {
                 const hashClean = window.location.hash.replace(/^#/, '');
                 const hashParams = new URLSearchParams(hashClean);
-                raw = hashParams.get('sala') || hashParams.get('mesa') || '';
+                raw = hashParams.get('mesa') || hashParams.get('sala') || '';
                 if (!raw && /^[a-zA-Z0-9]{4}$/.test(hashClean)) {
                     raw = hashClean;
                 }
@@ -607,6 +889,9 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            registerInlineServiceWorker();
+            updateInstallButtonsVisibility();
+
             const cleanCode = extractInviteCodeFromUrl();
             if (cleanCode) {
                 document.getElementById('input-room-code').value = cleanCode;
@@ -675,7 +960,6 @@
                     }
                 }
             }
-            // Embaralhamento Fisher-Yates
             for (let i = deck.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
                 [deck[i], deck[j]] = [deck[j], deck[i]];
@@ -801,6 +1085,7 @@
         // 4. CONEXÃO P2P VIA PEERJS (HOST E CONVIDADO)
         // =====================================================================
         function generateRoomCode() {
+            // Sem letras/números ambíguos (0/O, 1/I)
             const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
             let res = '';
             for (let i = 0; i < 4; i++) {
@@ -1279,7 +1564,7 @@
         }
 
         // =====================================================================
-        // 7. INTERAÇÃO DO JOGADOR NA MESA
+        // 7. INTERAÇÃO DO JOGADOR NA MESA E ORGANIZAÇÃO DE JOGOS
         // =====================================================================
         function syncLocalHand(serverHand) {
             const serverIds = new Set(serverHand.map(c => c.id));
@@ -1359,74 +1644,78 @@
             updateControlsState();
         }
 
-        // Calcula o quanto uma carta contribui para formar trincas ou sequências (incluindo A-2-3 e Q-K-A)
-        function scoreCardForMelds(card, hand) {
-            let score = 0;
-            for (const other of hand) {
-                if (other.id === card.id) continue;
-
-                // Potencial de trinca: mesmo valor e naipes diferentes
-                if (other.rank === card.rank && other.suit !== card.suit) {
-                    score += 12;
-                }
-
-                // Potencial de sequência: mesmo naipe e proximidade (incluindo volta no Ás 1 <-> 13)
-                if (other.suit === card.suit) {
-                    const directDiff = Math.abs(other.rank - card.rank);
-                    const wrapDiff = Math.min(
-                        Math.abs((other.rank === 1 ? 14 : other.rank) - (card.rank === 1 ? 14 : card.rank)),
-                        Math.abs((other.rank === 13 ? 0 : other.rank) - (card.rank === 13 ? 0 : card.rank))
-                    );
-                    const minDiff = Math.min(directDiff, wrapDiff);
-
-                    if (minDiff === 1) score += 14;       // Dupla consecutiva (ex: 4♠-5♠, A♠-2♠, Q♠-K♠)
-                    else if (minDiff === 2) score += 8; // Dupla com 1 carta no meio (ex: 4♠ e 6♠ faltando 5♠)
-                }
-            }
-            return score;
-        }
-
-        // Organiza a mão priorizando jogos/duplas com potencial de jogo e deixando avulsas no final por número
+        // Organiza a mão com jogos prontos primeiro, depois duplas que faltam 1 carta, e cartas avulsas ordenadas pelo número no final
         function sortHandByGamePotential() {
             if (!localHand || localHand.length === 0) return;
 
             const suitOrder = { H: 1, S: 2, D: 3, C: 4 };
-            const withMeta = localHand.map((card, originalIndex) => ({
-                card,
-                originalIndex,
-                meldScore: scoreCardForMelds(card, localHand)
-            }));
+            const usedIds = new Set();
+            const arranged = [];
 
-            withMeta.sort((a, b) => {
-                const aHasPotential = a.meldScore > 0;
-                const bHasPotential = b.meldScore > 0;
+            // 1. Extrai jogos completos de 3 cartas (trincas ou sequências)
+            let foundComplete = true;
+            while (foundComplete) {
+                foundComplete = false;
+                const rem = localHand.filter(c => !usedIds.has(c.id));
+                if (rem.length < 3) break;
 
-                // 1. Cartas com potencial de jogo (jogos prontos e duplas) vêm antes das avulsas
-                if (aHasPotential !== bHasPotential) {
-                    return aHasPotential ? -1 : 1;
+                outerLoop:
+                for (let i = 0; i < rem.length - 2; i++) {
+                    for (let j = i + 1; j < rem.length - 1; j++) {
+                        for (let k = j + 1; k < rem.length; k++) {
+                            const triplet = [rem[i], rem[j], rem[k]];
+                            if (isValidMeld(triplet)) {
+                                const sortedTriplet = [...triplet].sort((a, b) => (a.rank - b.rank) || (suitOrder[a.suit] - suitOrder[b.suit]));
+                                sortedTriplet.forEach(c => {
+                                    usedIds.add(c.id);
+                                    arranged.push(c);
+                                });
+                                foundComplete = true;
+                                break outerLoop;
+                            }
+                        }
+                    }
                 }
+            }
 
-                // 2. Entre cartas com potencial, agrupa por maior afinidade/valor e naipe
-                if (aHasPotential && bHasPotential) {
-                    if (a.meldScore !== b.meldScore) return b.meldScore - a.meldScore;
-                    if (a.card.rank !== b.card.rank) return a.card.rank - b.card.rank;
-                    return (suitOrder[a.card.suit] || 9) - (suitOrder[b.card.suit] || 9);
+            // 2. Extrai duplas (pré-jogos que faltam apenas 1 carta: mesmo número com naipe diferente ou sequência próxima do mesmo naipe)
+            let foundPair = true;
+            while (foundPair) {
+                foundPair = false;
+                const rem = localHand.filter(c => !usedIds.has(c.id));
+                if (rem.length < 2) break;
+
+                pairLoop:
+                for (let i = 0; i < rem.length - 1; i++) {
+                    for (let j = i + 1; j < rem.length; j++) {
+                        const pair = [rem[i], rem[j]];
+                        if (isValidPair(pair)) {
+                            const sortedPair = [...pair].sort((a, b) => (a.rank - b.rank) || (suitOrder[a.suit] - suitOrder[b.suit]));
+                            sortedPair.forEach(c => {
+                                usedIds.add(c.id);
+                                arranged.push(c);
+                            });
+                            foundPair = true;
+                            break pairLoop;
+                        }
+                    }
                 }
+            }
 
-                // 3. Cartas avulsas no final ordenadas pelo número/valor (e desempate por naipe)
-                if (a.card.rank !== b.card.rank) return a.card.rank - b.card.rank;
-                return (suitOrder[a.card.suit] || 9) - (suitOrder[b.card.suit] || 9);
-            });
+            // 3. Cartas avulsas restantes no final ordenadas pelo número/valor
+            const singles = localHand
+                .filter(c => !usedIds.has(c.id))
+                .sort((a, b) => (a.rank - b.rank) || (suitOrder[a.suit] - suitOrder[b.suit]));
 
-            localHand = withMeta.map(item => item.card);
+            localHand = [...arranged, ...singles];
             playTone('card');
             renderPlayerHand();
             updateControlsState();
-            showToast('Mão organizada por possibilidade de jogos!', 'info');
+            showToast('Cartas organizadas por jogos e duplas!', 'info');
         }
 
         // =====================================================================
-        // ARRASTAR E SOLTAR (POINTER EVENTS: MÃO <-> MÃO E MÃO -> LIXO)
+        // 8. ARRASTAR E SOLTAR (POINTER EVENTS: MÃO <-> MÃO E MÃO -> LIXO)
         // =====================================================================
         function buildCardFaceMarkup(card) {
             const s = SUITS.find(x => x.id === card.suit);
@@ -1518,7 +1807,7 @@
                 }
             }
 
-            // Fallback horizontal na linha da mão para reordenação mais fluida no toque
+            // Fallback horizontal na linha da mão para reordenação fluida no toque
             let closest = null;
             let bestDist = Infinity;
             for (const btn of cardButtons) {
@@ -1670,34 +1959,8 @@
             finalizeDragSession(true);
         }
 
-        function moveSelectedCard(dir) {
-            if (!selectedCardId) return;
-            const idx = localHand.findIndex(c => c.id === selectedCardId);
-            if (idx === -1) return;
-            const target = idx + dir;
-            if (target < 0 || target >= localHand.length) return;
-
-            [localHand[idx], localHand[target]] = [localHand[target], localHand[idx]];
-            playTone('click');
-            renderPlayerHand();
-        }
-
-        function sortHandBySuit() {
-            const order = { H: 1, S: 2, D: 3, C: 4 };
-            localHand.sort((a, b) => (order[a.suit] - order[b.suit]) || (a.rank - b.rank));
-            playTone('card');
-            renderPlayerHand();
-        }
-
-        function sortHandByRank() {
-            const order = { H: 1, S: 2, D: 3, C: 4 };
-            localHand.sort((a, b) => (a.rank - b.rank) || (order[a.suit] - order[b.suit]));
-            playTone('card');
-            renderPlayerHand();
-        }
-
         // =====================================================================
-        // 8. RENDERIZAÇÃO VISUAL DA TELA DE JOGO
+        // 9. RENDERIZAÇÃO VISUAL DA TELA DE JOGO
         // =====================================================================
         function showScreen(screenId) {
             ['screen-lobby', 'screen-waiting', 'screen-connecting', 'screen-game'].forEach(id => {
@@ -1728,7 +1991,7 @@
                 turnBanner.className = "shrink-0 rounded-2xl py-2 px-3 sm:py-3 sm:px-4 text-center font-black text-sm sm:text-2xl shadow-lg border-2 bg-amber-400 text-emerald-950 border-white animate-pulse-gold leading-snug";
                 turnBanner.innerHTML = clientView.turnPhase === 'draw'
                     ? `✨ SUA VEZ! <span class="font-bold text-xs sm:text-xl block sm:inline">Compre 1 carta do Monte ou do Lixo.</span>`
-                    : `👉 SUA VEZ! <span class="font-bold text-xs sm:text-xl block sm:inline">Escolha 1 carta para descartar.</span>`;
+                    : `👉 SUA VEZ! <span class="font-bold text-xs sm:text-xl block sm:inline">Arraste 1 carta para o Lixo ou toque e descarte.</span>`;
             } else {
                 turnBanner.className = "shrink-0 rounded-2xl py-2 px-3 sm:py-3 sm:px-4 text-center font-extrabold text-sm sm:text-xl shadow border border-white/15 bg-black/45 text-emerald-200 leading-snug";
                 turnBanner.innerHTML = `⏳ Vez de <span class="text-white underline">${escapeHtml(clientView.oppName)}</span> jogar...`;
@@ -1886,11 +2149,11 @@
         }
 
         // =====================================================================
-        // 9. COMPARTILHAMENTO WHATSAPP, LINK DIRETO, MODAIS E ÁUDIO WEB
+        // 10. COMPARTILHAMENTO WHATSAPP, LINK DIRETO, MODAIS E ÁUDIO WEB
         // =====================================================================
         function getDirectInviteUrl() {
             const baseUrl = window.location.origin + window.location.pathname;
-            return `${baseUrl}?sala=${roomCode}#sala=${roomCode}`;
+            return `${baseUrl}?mesa=${roomCode}#sala=${roomCode}`;
         }
 
         function shareWhatsApp() {
