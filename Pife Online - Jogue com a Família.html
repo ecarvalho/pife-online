@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pife Online - Jogue com a Família</title>
+    <!-- Carregando Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carregando Tone.js para efeitos sonoros suaves sem arquivos externos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Fonte Inter para excelente legibilidade -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #14452f;
+            background-image: radial-gradient(circle at 50% 40%, #1e6344 0%, #113a27 70%, #0a2418 100%);
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Estilo das Cartas com alto contraste e conforto visual */
+        .playing-card {
+            background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+            transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+        }
+
+        .playing-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 10px 18px rgba(0, 0, 0, 0.45);
+        }
+
+        .playing-card.selected {
+            transform: translateY(-16px) scale(1.04);
+            box-shadow: 0 14px 24px rgba(250, 204, 21, 0.55), 0 0 0 4px #facc15;
+            z-index: 20;
+        }
+
+        .playing-card.swap-target {
+            box-shadow: 0 0 0 3px #38bdf8;
+        }
+
+        /* Verso do Baralho (Monte) */
+        .card-back {
+            background-color: #1e3a8a;
+            background-image: repeating-linear-gradient(
+                45deg,
+                #1d4ed8 0px,
+                #1d4ed8 6px,
+                #1e40af 6px,
+                #1e40af 12px
+            );
+            border: 4px solid #ffffff;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+        }
+
+        /* Pulsação suave para chamadas de atenção */
+        @keyframes pulse-gold {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7); }
+            50% { box-shadow: 0 0 0 12px rgba(250, 204, 21, 0); }
+        }
+        .animate-pulse-gold {
+            animation: pulse-gold 2s infinite;
+        }
+
+        @keyframes pulse-green {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.75); }
+            50% { box-shadow: 0 0 0 14px rgba(74, 222, 128, 0); }
+        }
+        .animate-pulse-green {
+            animation: pulse-green 1.6s infinite;
+        }
+
+        /* Scrollbar limpa se necessário */
+        ::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-white flex flex-col justify-between overflow-x-hidden">
+
+    <!-- BARRA SUPERIOR FIXA -->
+    <header class="w-full bg-black/35 backdrop-blur-sm border-b border-white/15 px-3 py-2.5 sm:px-6 flex items-center justify-between gap-2 z-30">
+        <div class="flex items-center gap-2 sm:gap-3">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-amber-400 text-emerald-950 font-black flex items-center justify-center text-xl shadow">
+                ♠♥
+            </div>
+            <div>
+                <h1 class="font-extrabold text-base sm:text-xl leading-tight tracking-tight text-amber-300">Pife em Família</h1>
+                <p id="header-room-info" class="text-xs sm:text-sm text-emerald-100/90 font-medium hidden">Mesa: <span id="header-room-code" class="font-black text-white tracking-wider">----</span></p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Botão de Som -->
+            <button id="btn-toggle-sound" onclick="toggleSound()" title="Ativar ou desativar sons" class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center gap-1.5 text-sm font-bold border border-white/20">
+                <span id="sound-icon" class="text-lg">🔊</span>
+                <span id="sound-label" class="hidden md:inline">Som Ligado</span>
+            </button>
+
+            <!-- Botão de Regras / Ajuda -->
+            <button onclick="openModal('modal-rules')" class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-sky-500/85 hover:bg-sky-500 text-white active:scale-95 transition flex items-center gap-1.5 text-sm font-bold shadow">
+                <span class="text-lg">❓</span>
+                <span>Regras</span>
+            </button>
+
+            <!-- Botão Sair da Mesa (visível apenas no jogo) -->
+            <button id="btn-leave-room" onclick="confirmLeaveRoom()" class="hidden p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-rose-600/85 hover:bg-rose-600 text-white active:scale-95 transition text-sm font-bold shadow">
+                Sair
+            </button>
+        </div>
+    </header>
+
+    <!-- MENSAGEM FLUTUANTE / TOAST (Substitui qualquer alert) -->
+    <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-11/12 max-w-md"></div>
+
+    <!-- ===================================================================== -->
+    <!-- TELA 1: INÍCIO / LOBBY (CRIAR OU ENTRAR NA MESA)                      -->
+    <!-- ===================================================================== -->
+    <main id="screen-lobby" class="flex-1 flex items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-xl bg-emerald-950/85 border-2 border-emerald-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-md">
+            <div class="text-center mb-6">
+                <span class="inline-block px-3.5 py-1 rounded-full bg-amber-400/20 text-amber-300 font-bold text-xs sm:text-sm mb-2 border border-amber-400/30">
+                    2 Jogadores • Online à Distância
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-black text-white">Vamos jogar Pife?</h2>
+                <p class="text-emerald-100/85 text-sm sm:text-base mt-1">
+                    Cartas grandes e fáceis de ler para jogar pelo celular, tablet ou computador.
+                </p>
+            </div>
+
+            <!-- Campo Nome do Jogador -->
+            <div class="mb-6 bg-black/25 p-4 rounded-2xl border border-white/10">
+                <label for="input-player-name" class="block text-sm sm:text-base font-bold text-amber-200 mb-2">
+                    1. Seu Nome (ou apelido):
+                </label>
+                <input type="text" id="input-player-name" maxlength="18" placeholder="Ex: Vó Maria ou João"
+                    class="w-full px-4 py-3.5 rounded-xl bg-white text-slate-900 font-bold text-lg sm:text-xl placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-amber-400">
+            </div>
+
+            <!-- Opção A: Criar Nova Mesa -->
+            <div class="mb-6">
+                <p class="text-sm sm:text-base font-bold text-emerald-200 mb-2">2. Escolha como começar:</p>
+                <button id="btn-create-room" onclick="createNewRoom()"
+                    class="w-full py-4 px-6 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-emerald-950 font-black text-xl sm:text-2xl shadow-lg active:scale-[0.99] transition flex items-center justify-center gap-3 border-b-4 border-amber-700">
+                    <span>✨</span>
+                    <span>Criar Nova Mesa</span>
+                </button>
+                <p class="text-xs sm:text-sm text-emerald-200/80 text-center mt-2">
+                    Gera um código curto de 4 letras para você passar por telefone ou WhatsApp.
+                </p>
+            </div>
+
+            <!-- Divisor -->
+            <div class="relative flex py-2 items-center mb-6">
+                <div class="flex-grow border-t border-white/20"></div>
+                <span class="flex-shrink mx-4 text-emerald-200 font-bold text-sm uppercase">ou entre em uma mesa</span>
+                <div class="flex-grow border-t border-white/20"></div>
+            </div>
+
+            <!-- Opção B: Entrar com Código -->
+            <div class="bg-black/25 p-4 rounded-2xl border border-white/10">
+                <label for="input-room-code" class="block text-sm sm:text-base font-bold text-sky-200 mb-2">
+                    Digite o código de 4 letras da mesa:
+                </label>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input type="text" id="input-room-code" maxlength="4" placeholder="EX: AB12"
+                        oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '')"
+                        class="w-full sm:w-1/2 px-4 py-3.5 rounded-xl bg-white text-slate-900 font-black text-2xl text-center tracking-[0.25em] uppercase placeholder:text-slate-400 placeholder:tracking-normal placeholder:text-lg focus:outline-none focus:ring-4 focus:ring-sky-400">
+                    <button id="btn-join-room" onclick="joinExistingRoom()"
+                        class="w-full sm:w-1/2 py-3.5 px-5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-black text-lg sm:text-xl shadow-lg active:scale-[0.99] transition border-b-4 border-sky-700">
+                        Entrar na Mesa ➔
+                    </button>
+                </div>
+            </div>
+
+            <!-- Aviso de Reconexão Rápida (aparece se houver sessão salva) -->
+            <div id="reconnect-banner" class="hidden mt-5 p-4 rounded-2xl bg-amber-500/20 border-2 border-amber-400 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="text-center sm:text-left">
+                    <p class="font-bold text-amber-300 text-sm">Partida anterior encontrada!</p>
+                    <p class="text-xs text-white/90">Mesa <strong id="reconnect-code">----</strong></p>
+                </div>
+                <button onclick="reconnectPreviousSession()" class="px-4 py-2.5 rounded-xl bg-amber-400 text-emerald-950 font-black text-sm hover:bg-amber-300 transition shadow">
+                    Voltar para a Mesa
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- TELA 2: SALA DE ESPERA (AGUARDANDO SEGUNDO JOGADOR)                   -->
+    <!-- ===================================================================== -->
+    <section id="screen-waiting" class="hidden flex-1 flex items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-lg bg-emerald-950/90 border-2 border-amber-400/50 rounded-3xl p-6 sm:p-8 shadow-2xl text-center">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-amber-400/20 border border-amber-400 flex items-center justify-center text-3xl animate-bounce">
+                ⏳
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-white mb-2">Mesa Criada!</h2>
+            <p class="text-emerald-100 text-base sm:text-lg mb-5">
+                Passe este código para quem vai jogar com você:
+            </p>
+
+            <!-- Código Gigante -->
+            <div class="bg-white text-slate-900 rounded-2xl py-5 px-4 mb-5 shadow-inner border-4 border-amber-400">
+                <span class="block text-xs font-extrabold uppercase tracking-widest text-slate-500 mb-1">Código da Mesa</span>
+                <span id="waiting-room-code" class="text-5xl sm:text-6xl font-black tracking-[0.2em] text-emerald-900 select-all">----</span>
+            </div>
+
+            <!-- Botões de Compartilhar -->
+            <div class="flex flex-col sm:flex-row gap-3 mb-6">
+                <button onclick="copyInviteLink()" class="flex-1 py-4 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-black text-lg shadow-lg active:scale-95 transition flex items-center justify-center gap-2 border-b-4 border-emerald-700">
+                    <span>📋</span>
+                    <span>Copiar Link / Código</span>
+                </button>
+                <button onclick="shareWhatsApp()" class="flex-1 py-4 px-4 rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 font-black text-lg shadow-lg active:scale-95 transition flex items-center justify-center gap-2 border-b-4 border-emerald-800">
+                    <span>💬</span>
+                    <span>Enviar no WhatsApp</span>
+                </button>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-black/30 border border-white/10 text-emerald-200 text-sm sm:text-base font-medium">
+                Assim que a outra pessoa digitar o código, o jogo começa automaticamente!
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TELA 3: MESA DO JOGO (PARTIDA EM ANDAMENTO)                           -->
+    <!-- ===================================================================== -->
+    <section id="screen-game" class="hidden flex-1 flex flex-col justify-between max-w-6xl w-full mx-auto p-2.5 sm:p-4 gap-2 sm:gap-3">
+
+        <!-- ÁREA DO OPONENTE E PLACAR -->
+        <div class="bg-black/30 border border-white/15 rounded-2xl p-3 sm:px-5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-full bg-emerald-700 border-2 border-emerald-300 flex items-center justify-center text-xl font-black shadow">
+                    👤
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span id="opponent-name" class="font-extrabold text-base sm:text-xl text-white">Oponente</span>
+                        <span id="opponent-por-uma-badge" class="hidden px-3 py-0.5 rounded-full bg-amber-400 text-emerald-950 font-black text-xs sm:text-sm animate-bounce shadow">
+                            ⚠️ ESTÁ POR UMA!
+                        </span>
+                    </div>
+                    <p id="opponent-cards-info" class="text-xs sm:text-sm text-emerald-200 font-semibold">9 cartas na mão</p>
+                </div>
+            </div>
+
+            <!-- Placar da Mesa -->
+            <div class="flex items-center gap-2 sm:gap-4 bg-black/35 px-3.5 py-2 rounded-xl border border-white/10">
+                <div class="text-center">
+                    <span class="block text-[11px] uppercase text-emerald-300 font-bold">Você</span>
+                    <span id="score-me" class="text-xl sm:text-2xl font-black text-amber-300">0</span>
+                </div>
+                <span class="text-white/40 font-black text-lg">×</span>
+                <div class="text-center">
+                    <span id="score-opponent" class="text-xl sm:text-2xl font-black text-white">0</span>
+                    <span class="block text-[11px] uppercase text-emerald-300 font-bold">Oponente</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- FAIXA CENTRAL DE AVISO DE TURNO (SUPER CLARA E LEGÍVEL) -->
+        <div id="turn-banner" class="rounded-2xl py-3 px-4 text-center font-black text-lg sm:text-2xl shadow-lg transition-all duration-300 border-2">
+            Carregando partida...
+        </div>
+
+        <!-- CENTRO DA MESA: MONTE DE COMPRAS E LIXO (DESCARTE) -->
+        <div class="flex-1 flex flex-col items-center justify-center my-1">
+            <div class="flex items-center justify-center gap-6 sm:gap-12">
+                
+                <!-- MONTE DE COMPRAS -->
+                <div class="flex flex-col items-center gap-2">
+                    <button id="btn-deck" onclick="handleDrawFromDeck()"
+                        class="relative w-28 h-40 sm:w-36 sm:h-52 rounded-2xl card-back flex flex-col items-center justify-center p-2 transition transform active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed">
+                        <div class="w-full h-full rounded-xl border-2 border-white/40 flex flex-col items-center justify-center bg-blue-900/40">
+                            <span class="text-3xl sm:text-4xl mb-1">🃏</span>
+                            <span class="font-black text-white text-sm sm:text-base uppercase tracking-wider">Monte</span>
+                            <span id="deck-count" class="mt-1 px-2.5 py-0.5 rounded-full bg-black/50 text-amber-300 font-bold text-xs sm:text-sm">85 cartas</span>
+                        </div>
+                    </button>
+                    <button id="btn-deck-label" onclick="handleDrawFromDeck()"
+                        class="px-3.5 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 disabled:bg-black/25 disabled:text-white/40 text-white font-bold text-xs sm:text-sm border border-white/20 shadow transition">
+                        Comprar do Monte
+                    </button>
+                </div>
+
+                <!-- LIXO (CARTA DESCARTADA) -->
+                <div class="flex flex-col items-center gap-2">
+                    <div id="discard-slot" onclick="handleDiscardSlotClick()"
+                        class="relative w-28 h-40 sm:w-36 sm:h-52 rounded-2xl border-2 border-dashed border-white/35 bg-black/20 flex items-center justify-center cursor-pointer transition">
+                        <!-- A carta do topo do lixo será renderizada aqui via JS -->
+                        <span class="text-white/40 font-bold text-sm text-center px-2">Lixo Vazio</span>
+                    </div>
+                    <button id="btn-discard-action" onclick="handleDiscardSlotClick()"
+                        class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:bg-black/25 disabled:text-white/40 text-emerald-950 font-black text-xs sm:text-sm shadow transition">
+                        Pegar do Lixo
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ÁREA DO JOGADOR (CONTROLES E CARTAS NA MÃO) -->
+        <div class="bg-black/35 border-t-2 border-white/20 rounded-3xl p-3 sm:p-4 shadow-2xl">
+            
+            <!-- Barra de Ações da Mão -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <!-- Botões de Organização -->
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <button onclick="sortHandBySuit()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white font-bold text-xs sm:text-sm border border-white/20 transition">
+                        ♠♥ Organizar Naipe
+                    </button>
+                    <button onclick="sortHandByRank()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-white font-bold text-xs sm:text-sm border border-white/20 transition">
+                        123 Organizar Número
+                    </button>
+                </div>
+
+                <!-- Ações Especiais: Por Uma / Descartar / BATER -->
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button id="btn-por-uma" onclick="togglePorUma()"
+                        class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border-2 border-amber-400 font-extrabold text-xs sm:text-sm transition active:scale-95">
+                        ✋ Avisar: Estou por Uma!
+                    </button>
+
+                    <button id="btn-discard-selected" onclick="discardSelectedCard()" disabled
+                        class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:bg-white/10 disabled:text-white/35 text-white font-black text-xs sm:text-base shadow transition active:scale-95">
+                        Descartar Selecionada
+                    </button>
+
+                    <button id="btn-batida" onclick="declareWin()"
+                        class="hidden px-5 py-2.5 rounded-xl bg-gradient-to-r from-green-400 to-emerald-500 hover:from-green-300 hover:to-emerald-400 text-emerald-950 font-black text-sm sm:text-lg shadow-xl animate-pulse-green border-2 border-white transition active:scale-95">
+                        🏆 BATER E VENCER!
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dica rápida de interação -->
+            <p id="hand-helper-text" class="text-center text-xs sm:text-sm text-emerald-200/90 font-medium mb-2.5">
+                Toque em uma carta para selecioná-la. Para trocar duas cartas de lugar, toque em uma e depois no botão "Mover" ou arraste.
+            </p>
+
+            <!-- Contêiner das Cartas do Jogador -->
+            <div id="player-hand-container" class="flex items-center justify-center flex-wrap gap-1.5 sm:gap-2.5 min-h-[135px] sm:min-h-[175px] py-2">
+                <!-- Cartas renderizadas via JavaScript -->
+            </div>
+
+            <!-- Barra de Troca de Posição (aparece quando 1 carta está selecionada para facilitar no celular/idosos) -->
+            <div id="swap-controls" class="hidden mt-2 pt-2 border-t border-white/10 flex items-center justify-center gap-3">
+                <span class="text-xs sm:text-sm text-amber-200 font-bold">Mover carta selecionada:</span>
+                <button onclick="moveSelectedCard(-1)" class="px-4 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 font-black text-sm">⬅️ Esquerda</button>
+                <button onclick="moveSelectedCard(1)" class="px-4 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 font-black text-sm">Direita ➡️</button>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL DE FIM DE RODADA / VITÓRIA                                      -->
+    <!-- ===================================================================== -->
+    <div id="modal-round-over" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-40 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-2xl bg-emerald-950 border-4 border-amber-400 rounded-3xl p-6 sm:p-8 shadow-2xl text-center my-auto">
+            <div class="text-5xl sm:text-6xl mb-2">🏆🎉</div>
+            <h2 id="winner-title" class="text-2xl sm:text-4xl font-black text-amber-300 mb-1">Vó Maria Bateu!</h2>
+            <p id="winner-subtitle" class="text-emerald-100 text-base sm:text-lg mb-6">Fechou os 3 jogos de 3 cartas!</p>
+
+            <!-- Exibição dos 3 jogos vencedores organizados -->
+            <div id="winning-melds-container" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+                <!-- Grupos de 3 cartas renderizados aqui -->
+            </div>
+
+            <!-- Placar Atualizado -->
+            <div class="bg-black/35 rounded-2xl p-4 mb-6 flex items-center justify-around border border-white/15">
+                <div>
+                    <span id="modal-p1-name" class="block text-sm text-emerald-200 font-bold">Jogador 1</span>
+                    <span id="modal-p1-score" class="text-3xl font-black text-amber-300">0</span>
+                </div>
+                <div class="text-xl font-black text-white/50">PLACAR</div>
+                <div>
+                    <span id="modal-p2-name" class="block text-sm text-emerald-200 font-bold">Jogador 2</span>
+                    <span id="modal-p2-score" class="text-3xl font-black text-amber-300">0</span>
+                </div>
+            </div>
+
+            <button onclick="startNextRound()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-emerald-950 font-black text-xl sm:text-2xl shadow-xl active:scale-95 transition border-b-4 border-amber-700">
+                🔄 Jogar Próxima Rodada
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL DE REGRAS DO PIFE (LINGUAGEM SIMPLES E ACESSÍVEL)               -->
+    <!-- ===================================================================== -->
+    <div id="modal-rules" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-xl bg-slate-900 border-2 border-sky-400 rounded-3xl p-6 sm:p-8 shadow-2xl text-white my-auto max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-white/15 pb-3 mb-4">
+                <h2 class="text-2xl font-black text-sky-300">📖 Como Jogar Pife</h2>
+                <button onclick="closeModal('modal-rules')" class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 font-black text-xl">✕</button>
+            </div>
+
+            <div class="space-y-4 text-base sm:text-lg text-slate-200 leading-relaxed">
+                <div class="bg-white/5 p-4 rounded-2xl">
+                    <h3 class="font-black text-amber-300 mb-1">🎯 Objetivo do Jogo</h3>
+                    <p>Cada jogador começa com <strong>9 cartas</strong>. Ganha quem conseguir formar <strong>3 jogos de 3 cartas</strong> primeiro e clicar em <strong>"BATER E VENCER!"</strong>.</p>
+                </div>
+
+                <div class="bg-white/5 p-4 rounded-2xl">
+                    <h3 class="font-black text-emerald-300 mb-1">🃏 Quais jogos valem?</h3>
+                    <ul class="list-disc pl-5 space-y-2">
+                        <li><strong>Trinca:</strong> 3 cartas do <em>mesmo número/letra</em>, mas de <strong>naipes diferentes</strong>.<br>
+                        <span class="text-sm text-slate-400">Exemplo: 7♠ 7♥ 7♦ (não pode repetir naipe na trinca).</span></li>
+                        <li><strong>Sequência:</strong> 3 cartas <em>seguidas</em> do <strong>mesmo naipe</strong>.<br>
+                        <span class="text-sm text-slate-400">Exemplo: 4♣ 5♣ 6♣. O Ás vale antes do 2 (A-2-3) ou depois do Rei (Q-K-A).</span></li>
+                    </ul>
+                </div>
+
+                <div class="bg-white/5 p-4 rounded-2xl">
+                    <h3 class="font-black text-sky-300 mb-1">🔄 Como funciona a sua vez?</h3>
+                    <ol class="list-decimal pl-5 space-y-1">
+                        <li><strong>Compre 1 carta:</strong> clique no <em>Monte</em> fechado ou pegue a carta aberta do <em>Lixo</em>.</li>
+                        <li><strong>Descarte 1 carta:</strong> toque na carta que não quer mais na sua mão e clique em <em>Descartar</em> (você sempre volta a ficar com 9 cartas).</li>
+                        <li>Quando faltar só 1 carta para fechar seus 3 jogos, clique em <strong>"Avisar: Estou por Uma!"</strong>.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <button onclick="closeModal('modal-rules')" class="mt-6 w-full py-3.5 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-black text-lg transition">
+                Entendi, voltar ao jogo!
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL DE CONFIRMAÇÃO PARA SAIR DA MESA                                -->
+    <!-- ===================================================================== -->
+    <div id="modal-confirm-leave" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-slate-900 border-2 border-rose-500 rounded-3xl p-6 text-center shadow-2xl">
+            <h3 class="text-2xl font-black text-white mb-2">Sair da Mesa?</h3>
+            <p class="text-slate-300 text-base mb-6">Você voltará para a tela inicial. Se quiser voltar depois, basta digitar o código da mesa novamente.</p>
+            <div class="flex gap-3">
+                <button onclick="closeModal('modal-confirm-leave')" class="flex-1 py-3 rounded-xl bg-white/15 hover:bg-white/25 font-bold text-white">Cancelar</button>
+                <button onclick="leaveRoomNow()" class="flex-1 py-3 rounded-xl bg-rose-600 hover:bg-rose-500 font-black text-white">Sim, Sair</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA DO JOGO + FIREBASE REALTIME + VALIDAÇÃO DE PIFE                -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Configuração global fornecida pelo ambiente
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'pife-familia-app';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let app = null;
+        let auth = null;
+        let db = null;
+        let currentUser = null;
+
+        // Estado Local do Jogador e da Partida
+        let currentRoomCode = null;
+        let playerRole = null; // 'p1' ou 'p2'
+        let roomUnsubscribe = null;
+        let roomData = null;
+
+        // Estado de Interação com as Cartas na Mão
+        let localHand = []; // Ordem personalizada das cartas na mão do jogador
+        let selectedCardId = null;
+        let draggedCardIndex = null;
+        let soundEnabled = true;
+        let lastTurnNotified = null;
+
+        // =====================================================================
+        // 1. INICIALIZAÇÃO DO FIREBASE E AUTENTICAÇÃO
+        // =====================================================================
+        async function initFirebase() {
+            if (!firebaseConfig) {
+                showToast("Erro: Configuração de servidor indisponível.", "error");
+                return;
+            }
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // Autenticação obrigatória antes de qualquer consulta
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        currentUser = user;
+                        checkUrlOrSavedSession();
+                    }
+                });
+            } catch (err) {
+                console.error("Erro ao iniciar Firebase:", err);
+                showToast("Não foi possível conectar ao servidor. Recarregue a página.", "error");
+            }
+        }
+
+        // Verifica se há código de sala na URL (?mesa=ABCD) ou sessão anterior em memória
+        function checkUrlOrSavedSession() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const mesaParam = urlParams.get('mesa');
+            if (mesaParam) {
+                const cleanCode = mesaParam.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+                document.getElementById('input-room-code').value = cleanCode;
+            }
+
+            // Verifica hash da URL para reconexão rápida sem usar localStorage
+            if (window.location.hash && window.location.hash.startsWith('#sala=')) {
+                const savedCode = window.location.hash.replace('#sala=', '').trim().toUpperCase();
+                if (savedCode.length === 4) {
+                    document.getElementById('reconnect-code').textContent = savedCode;
+                    document.getElementById('reconnect-banner').classList.remove('hidden');
+                }
+            }
+        }
+
+        window.reconnectPreviousSession = function() {
+            const code = document.getElementById('reconnect-code').textContent.trim();
+            if (code && code.length === 4) {
+                document.getElementById('input-room-code').value = code;
+                joinExistingRoom();
+            }
+        };
+
+        // Caminho estrito exigido pelas regras do ambiente: /artifacts/{appId}/public/data/pife_rooms/{roomCode}
+        function getRoomDocRef(code) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'pife_rooms', code);
+        }
+
+        // =====================================================================
+        // 2. BARALHO E REGRAS MATEMÁTICAS DO PIFE (2 BARALHOS = 104 CARTAS)
+        // =====================================================================
+        const SUITS = [
+            { id: 'H', symbol: '♥', name: 'Copas', color: 'text-red-600' },
+            { id: 'D', symbol: '♦', name: 'Ouros', color: 'text-red-600' },
+            { id: 'S', symbol: '♠', name: 'Espadas', color: 'text-slate-900' },
+            { id: 'C', symbol: '♣', name: 'Paus', color: 'text-slate-900' }
+        ];
+
+        const RANKS = [
+            { value: 1, label: 'A' },
+            { value: 2, label: '2' },
+            { value: 3, label: '3' },
+            { value: 4, label: '4' },
+            { value: 5, label: '5' },
+            { value: 6, label: '6' },
+            { value: 7, label: '7' },
+            { value: 8, label: '8' },
+            { value: 9, label: '9' },
+            { value: 10, label: '10' },
+            { value: 11, label: 'J' },
+            { value: 12, label: 'Q' },
+            { value: 13, label: 'K' }
+        ];
+
+        // Cria 2 baralhos completos (104 cartas) e embaralha com Fisher-Yates
+        function createShuffledDoubleDeck() {
+            const deck = [];
+            let uidCounter = 1;
+            for (let deckNum = 1; deckNum <= 2; deckNum++) {
+                for (const suit of SUITS) {
+                    for (const rank of RANKS) {
+                        deck.push({
+                            id: `c_${uidCounter++}_${rank.label}${suit.id}`,
+                            suit: suit.id,
+                            rank: rank.value,
+                            label: rank.label
+                        });
+                    }
+                }
+            }
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+            return deck;
+        }
+
+        // Verifica se 3 cartas formam uma TRINCA válida (mesmo valor, 3 naipes distintos)
+        function isValidTrinca(cards) {
+            if (cards.length !== 3) return false;
+            const sameRank = cards[0].rank === cards[1].rank && cards[1].rank === cards[2].rank;
+            if (!sameRank) return false;
+            const suits = new Set(cards.map(c => c.suit));
+            return suits.size === 3;
+        }
+
+        // Verifica se 3 cartas formam uma SEQUÊNCIA válida (mesmo naipe, consecutivas, aceitando A-2-3 e Q-K-A)
+        function isValidSequencia(cards) {
+            if (cards.length !== 3) return false;
+            const sameSuit = cards[0].suit === cards[1].suit && cards[1].suit === cards[2].suit;
+            if (!sameSuit) return false;
+
+            const ranks = cards.map(c => c.rank).sort((a, b) => a - b);
+            // Caso padrão: ex 4, 5, 6 ou A(1), 2, 3
+            if (ranks[1] === ranks[0] + 1 && ranks[2] === ranks[1] + 1) {
+                return true;
+            }
+            // Caso especial Q-K-A (12, 13, 1 -> ordenado fica [1, 12, 13])
+            if (ranks[0] === 1 && ranks[1] === 12 && ranks[2] === 13) {
+                return true;
+            }
+            return false;
+        }
+
+        function isValidMeld(cards) {
+            return isValidTrinca(cards) || isValidSequencia(cards);
+        }
+
+        // Algoritmo exato para encontrar se 9 cartas podem ser particionadas em 3 grupos válidos de 3 cartas
+        function findWinningMelds(nineCards) {
+            if (!nineCards || nineCards.length !== 9) return null;
+
+            // Gera todas as combinações de 3 índices dentre os disponíveis
+            function getTriplets(arr) {
+                const res = [];
+                const n = arr.length;
+                for (let i = 0; i < n - 2; i++) {
+                    for (let j = i + 1; j < n - 1; j++) {
+                        for (let k = j + 1; k < n; k++) {
+                            res.push([arr[i], arr[j], arr[k]]);
+                        }
+                    }
+                }
+                return res;
+            }
+
+            const firstTriplets = getTriplets(nineCards);
+            for (const g1 of firstTriplets) {
+                if (!isValidMeld(g1)) continue;
+                const g1Ids = new Set(g1.map(c => c.id));
+                const remaining6 = nineCards.filter(c => !g1Ids.has(c.id));
+
+                const secondTriplets = getTriplets(remaining6);
+                for (const g2 of secondTriplets) {
+                    if (!isValidMeld(g2)) continue;
+                    const g2Ids = new Set(g2.map(c => c.id));
+                    const g3 = remaining6.filter(c => !g2Ids.has(c.id));
+
+                    if (isValidMeld(g3)) {
+                        // Ordena internamente cada grupo para exibição bonita
+                        const sortGroup = (grp) => [...grp].sort((a, b) => a.rank - b.rank);
+                        return [sortGroup(g1), sortGroup(g2), sortGroup(g3)];
+                    }
+                }
+            }
+            return null;
+        }
+
+        // =====================================================================
+        // 3. CRIAÇÃO, ENTRADA E SINCRONIZAÇÃO DE SALAS NO FIRESTORE
+        // =====================================================================
+        function generateShortRoomCode() {
+            // Evita letras ambíguas como O, 0, I, 1 para facilitar leitura por telefone
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 4; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        window.createNewRoom = async function() {
+            if (!currentUser) {
+                showToast("Conectando ao servidor, aguarde um segundo...", "info");
+                return;
+            }
+
+            const btn = document.getElementById('btn-create-room');
+            btn.disabled = true;
+
+            try {
+                let code = generateShortRoomCode();
+                let roomRef = getRoomDocRef(code);
+                let snap = await getDoc(roomRef);
+
+                // Garante código único
+                while (snap.exists()) {
+                    code = generateShortRoomCode();
+                    roomRef = getRoomDocRef(code);
+                    snap = await getDoc(roomRef);
+                }
+
+                const rawName = document.getElementById('input-player-name').value.trim();
+                const playerName = rawName || "Jogador 1";
+
+                const deck = createShuffledDoubleDeck();
+                const p1Hand = deck.splice(0, 9);
+                const p2Hand = deck.splice(0, 9);
+                const firstDiscard = deck.splice(0, 1);
+
+                const initialRoomState = {
+                    roomCode: code,
+                    status: 'waiting', // 'waiting' | 'playing' | 'round_over'
+                    p1: {
+                        uid: currentUser.uid,
+                        name: playerName,
+                        hand: p1Hand,
+                        score: 0,
+                        porUma: false
+                    },
+                    p2: {
+                        uid: null,
+                        name: "Jogador 2",
+                        hand: p2Hand,
+                        score: 0,
+                        porUma: false
+                    },
+                    deck: deck,
+                    discardPile: firstDiscard,
+                    turn: 'p1',
+                    turnPhase: 'draw', // 'draw' (comprar) | 'discard' (descartar)
+                    roundNumber: 1,
+                    winnerRole: null,
+                    winningMelds: null,
+                    updatedAt: Date.now()
+                };
+
+                await setDoc(roomRef, initialRoomState);
+
+                currentRoomCode = code;
+                playerRole = 'p1';
+                window.location.hash = `sala=${code}`;
+                subscribeToRoom(code);
+                playTone('success');
+            } catch (error) {
+                console.error("Erro ao criar mesa:", error);
+                showToast("Erro ao criar a mesa. Tente novamente.", "error");
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        window.joinExistingRoom = async function() {
+            if (!currentUser) {
+                showToast("Conectando ao servidor, aguarde...", "info");
+                return;
+            }
+
+            const codeInput = document.getElementById('input-room-code').value.trim().toUpperCase();
+            if (codeInput.length !== 4) {
+                showToast("Digite o código de 4 letras da mesa!", "warning");
+                return;
+            }
+
+            const btn = document.getElementById('btn-join-room');
+            btn.disabled = true;
+
+            try {
+                const roomRef = getRoomDocRef(codeInput);
+                const snap = await getDoc(roomRef);
+
+                if (!snap.exists()) {
+                    showToast(`Mesa "${codeInput}" não encontrada. Confira o código!`, "error");
+                    btn.disabled = false;
+                    return;
+                }
+
+                const data = snap.data();
+                const rawName = document.getElementById('input-player-name').value.trim();
+
+                // Verifica se o usuário já fazia parte da sala (reconexão)
+                if (data.p1 && data.p1.uid === currentUser.uid) {
+                    playerRole = 'p1';
+                    if (rawName) {
+                        await updateDoc(roomRef, { 'p1.name': rawName });
+                    }
+                } else if (data.p2 && data.p2.uid === currentUser.uid) {
+                    playerRole = 'p2';
+                    if (rawName) {
+                        await updateDoc(roomRef, { 'p2.name': rawName });
+                    }
+                } else if (!data.p2 || !data.p2.uid) {
+                    // Entra como Jogador 2 e inicia a partida
+                    playerRole = 'p2';
+                    const p2Name = rawName || "Jogador 2";
+                    await updateDoc(roomRef, {
+                        'p2.uid': currentUser.uid,
+                        'p2.name': p2Name,
+                        status: 'playing',
+                        updatedAt: Date.now()
+                    });
+                } else {
+                    // Caso a sala já tenha 2 UIDs mas alguém reconectou de outro navegador/aba
+                    // Permite assumir o lugar se o código foi digitado explicitamente
+                    playerRole = 'p2';
+                    const p2Name = rawName || data.p2.name || "Jogador 2";
+                    await updateDoc(roomRef, {
+                        'p2.uid': currentUser.uid,
+                        'p2.name': p2Name,
+                        status: data.status === 'waiting' ? 'playing' : data.status,
+                        updatedAt: Date.now()
+                    });
+                }
+
+                currentRoomCode = codeInput;
+                window.location.hash = `sala=${codeInput}`;
+                subscribeToRoom(codeInput);
+                playTone('success');
+            } catch (error) {
+                console.error("Erro ao entrar na mesa:", error);
+                showToast("Não foi possível entrar na mesa.", "error");
+            } finally {
+                btn.disabled = false;
+            }
+        };
+
+        function subscribeToRoom(code) {
+            if (roomUnsubscribe) roomUnsubscribe();
+
+            const roomRef = getRoomDocRef(code);
+            roomUnsubscribe = onSnapshot(roomRef, (docSnap) => {
+                if (!docSnap.exists()) {
+                    showToast("A mesa foi encerrada.", "warning");
+                    leaveRoomNow();
+                    return;
+                }
+
+                roomData = docSnap.data();
+                syncLocalHandWithServer();
+                renderApp();
+            }, (error) => {
+                console.error("Erro na sincronização em tempo real:", error);
+                showToast("Oscilação na internet. Reconectando...", "warning");
+            });
+        }
+
+        // Mantém a ordem visual das cartas que o jogador arrumou na mão, adicionando novas e removendo descartadas
+        function syncLocalHandWithServer() {
+            if (!roomData || !playerRole) return;
+            const serverHand = roomData[playerRole].hand || [];
+            const serverIds = new Set(serverHand.map(c => c.id));
+
+            // Mantém cartas existentes na mesma ordem escolhida pelo jogador
+            const keptCards = localHand.filter(c => serverIds.has(c.id));
+            const keptIds = new Set(keptCards.map(c => c.id));
+
+            // Adiciona novas cartas compradas no final da mão
+            const newCards = serverHand.filter(c => !keptIds.has(c.id));
+            localHand = [...keptCards, ...newCards];
+
+            if (selectedCardId && !serverIds.has(selectedCardId)) {
+                selectedCardId = null;
+            }
+        }
+
+        // =====================================================================
+        // 4. AÇÕES DE JOGO (COMPRAR, DESCARTAR, POR UMA, BATER)
+        // =====================================================================
+        function isMyTurn() {
+            return roomData && roomData.status === 'playing' && roomData.turn === playerRole;
+        }
+
+        // Comprar carta do Monte fechado
+        window.handleDrawFromDeck = async function() {
+            if (!isMyTurn()) {
+                showToast("Aguarde a sua vez de jogar!", "warning");
+                return;
+            }
+            if (roomData.turnPhase !== 'draw') {
+                showToast("Você já comprou! Agora escolha uma carta para descartar.", "info");
+                return;
+            }
+
+            try {
+                let deck = [...roomData.deck];
+                let discardPile = [...roomData.discardPile];
+
+                // Se o monte acabar, reembaralha o lixo (mantendo apenas o topo)
+                if (deck.length === 0) {
+                    if (discardPile.length <= 1) {
+                        showToast("Não há mais cartas para comprar!", "error");
+                        return;
+                    }
+                    const topDiscard = discardPile.pop();
+                    deck = discardPile.sort(() => Math.random() - 0.5);
+                    discardPile = [topDiscard];
+                    showToast("O monte acabou! Embaralhando o lixo...", "info");
+                }
+
+                const drawnCard = deck.shift();
+                const updatedHand = [...localHand, drawnCard];
+
+                // Seleciona automaticamente a carta recém-comprada para facilitar
+                selectedCardId = drawnCard.id;
+                playTone('card');
+
+                const roomRef = getRoomDocRef(currentRoomCode);
+                await updateDoc(roomRef, {
+                    deck: deck,
+                    discardPile: discardPile,
+                    [`${playerRole}.hand`]: updatedHand,
+                    turnPhase: 'discard',
+                    updatedAt: Date.now()
+                });
+            } catch (err) {
+                console.error("Erro ao comprar do monte:", err);
+                showToast("Erro ao comprar carta. Tente novamente.", "error");
+            }
+        };
+
+        // Clique na área do Lixo: serve para COMPRAR (na fase 'draw') ou DESCARTAR (na fase 'discard')
+        window.handleDiscardSlotClick = async function() {
+            if (!isMyTurn()) {
+                showToast("Aguarde a sua vez de jogar!", "warning");
+                return;
+            }
+
+            if (roomData.turnPhase === 'draw') {
+                await drawFromDiscard();
+            } else if (roomData.turnPhase === 'discard') {
+                if (selectedCardId) {
+                    await discardSelectedCard();
+                } else {
+                    showToast("Toque primeiro em uma carta da sua mão para descartá-la!", "info");
+                }
+            }
+        };
+
+        async function drawFromDiscard() {
+            const discardPile = [...roomData.discardPile];
+            if (discardPile.length === 0) {
+                showToast("O lixo está vazio! Compre do monte.", "warning");
+                return;
+            }
+
+            try {
+                const drawnCard = discardPile.pop();
+                const updatedHand = [...localHand, drawnCard];
+                selectedCardId = drawnCard.id;
+                playTone('card');
+
+                const roomRef = getRoomDocRef(currentRoomCode);
+                await updateDoc(roomRef, {
+                    discardPile: discardPile,
+                    [`${playerRole}.hand`]: updatedHand,
+                    turnPhase: 'discard',
+                    updatedAt: Date.now()
+                });
+            } catch (err) {
+                console.error("Erro ao pegar do lixo:", err);
+                showToast("Erro ao pegar carta do lixo.", "error");
+            }
+        }
+
+        window.discardSelectedCard = async function() {
+            if (!isMyTurn() || roomData.turnPhase !== 'discard') return;
+            if (!selectedCardId) {
+                showToast("Selecione uma carta da sua mão primeiro!", "warning");
+                return;
+            }
+
+            const cardIndex = localHand.findIndex(c => c.id === selectedCardId);
+            if (cardIndex === -1) return;
+
+            try {
+                const discardedCard = localHand[cardIndex];
+                const remainingHand = localHand.filter(c => c.id !== selectedCardId);
+                const updatedDiscard = [...roomData.discardPile, discardedCard];
+                const nextTurn = playerRole === 'p1' ? 'p2' : 'p1';
+
+                selectedCardId = null;
+                playTone('discard');
+
+                const roomRef = getRoomDocRef(currentRoomCode);
+                await updateDoc(roomRef, {
+                    discardPile: updatedDiscard,
+                    [`${playerRole}.hand`]: remainingHand,
+                    turn: nextTurn,
+                    turnPhase: 'draw',
+                    updatedAt: Date.now()
+                });
+            } catch (err) {
+                console.error("Erro ao descartar:", err);
+                showToast("Erro ao descartar carta.", "error");
+            }
+        };
+
+        // Alternar aviso "Estou por Uma!"
+        window.togglePorUma = async function() {
+            if (!roomData || !playerRole) return;
+            const currentStatus = !!roomData[playerRole].porUma;
+            const nextStatus = !currentStatus;
+
+            try {
+                playTone(nextStatus ? 'alert' : 'click');
+                const roomRef = getRoomDocRef(currentRoomCode);
+                await updateDoc(roomRef, {
+                    [`${playerRole}.porUma`]: nextStatus,
+                    updatedAt: Date.now()
+                });
+                if (nextStatus) {
+                    showToast("Você avisou que está POR UMA! ✋", "success");
+                }
+            } catch (err) {
+                console.error("Erro ao avisar por uma:", err);
+            }
+        };
+
+        // Declarar Vitória ("BATER!")
+        window.declareWin = async function() {
+            if (!roomData || !playerRole) return;
+
+            let winningHand = null;
+            let finalDiscard = [...roomData.discardPile];
+
+            // Caso 1: Jogador já tem 9 cartas válidas (após descartar ou antes de comprar)
+            if (localHand.length === 9) {
+                const melds = findWinningMelds(localHand);
+                if (melds) {
+                    winningHand = [...localHand];
+                }
+            }
+            // Caso 2: Jogador acabou de comprar (tem 10 cartas) e ao descartar a carta selecionada (ou qualquer 1 carta) fecha 9 válidas
+            else if (localHand.length === 10) {
+                // Tenta primeiro descartando a carta selecionada
+                if (selectedCardId) {
+                    const candidate = localHand.filter(c => c.id !== selectedCardId);
+                    if (findWinningMelds(candidate)) {
+                        const disc = localHand.find(c => c.id === selectedCardId);
+                        winningHand = candidate;
+                        finalDiscard.push(disc);
+                    }
+                }
+                // Se não havia selecionada ou não fechava com ela, encontra automaticamente qual carta descartar para bater
+                if (!winningHand) {
+                    for (let i = 0; i < localHand.length; i++) {
+                        const candidate = localHand.filter((_, idx) => idx !== i);
+                        if (findWinningMelds(candidate)) {
+                            winningHand = candidate;
+                            finalDiscard.push(localHand[i]);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            const melds = findWinningMelds(winningHand);
+            if (!melds) {
+                showToast("Ainda não fechou os 3 jogos de 3 cartas!", "warning");
+                return;
+            }
+
+            try {
+                playTone('win');
+                const currentScore = roomData[playerRole].score || 0;
+                const roomRef = getRoomDocRef(currentRoomCode);
+
+                // Serializa os 3 jogos vencedores como mapa simples para o Firestore
+                await updateDoc(roomRef, {
+                    status: 'round_over',
+                    winnerRole: playerRole,
+                    winningMelds: {
+                        group1: melds[0],
+                        group2: melds[1],
+                        group3: melds[2]
+                    },
+                    discardPile: finalDiscard,
+                    [`${playerRole}.hand`]: winningHand,
+                    [`${playerRole}.score`]: currentScore + 1,
+                    updatedAt: Date.now()
+                });
+            } catch (err) {
+                console.error("Erro ao registrar batida:", err);
+                showToast("Erro ao confirmar batida.", "error");
+            }
+        };
+
+        // Iniciar próxima rodada mantendo o placar
+        window.startNextRound = async function() {
+            if (!roomData) return;
+            try {
+                const deck = createShuffledDoubleDeck();
+                const p1Hand = deck.splice(0, 9);
+                const p2Hand = deck.splice(0, 9);
+                const firstDiscard = deck.splice(0, 1);
+
+                // Quem perdeu começa a próxima rodada
+                const starter = roomData.winnerRole === 'p1' ? 'p2' : 'p1';
+                const nextRoundNum = (roomData.roundNumber || 1) + 1;
+
+                selectedCardId = null;
+                localHand = [];
+
+                const roomRef = getRoomDocRef(currentRoomCode);
+                await updateDoc(roomRef, {
+                    status: 'playing',
+                    'p1.hand': p1Hand,
+                    'p1.porUma': false,
+                    'p2.hand': p2Hand,
+                    'p2.porUma': false,
+                    deck: deck,
+                    discardPile: firstDiscard,
+                    turn: starter,
+                    turnPhase: 'draw',
+                    roundNumber: nextRoundNum,
+                    winnerRole: null,
+                    winningMelds: null,
+                    updatedAt: Date.now()
+                });
+                playTone('success');
+            } catch (err) {
+                console.error("Erro ao iniciar próxima rodada:", err);
+                showToast("Erro ao iniciar nova rodada.", "error");
+            }
+        };
+
+        // =====================================================================
+        // 5. ORGANIZAÇÃO DA MÃO DO JOGADOR (CLIQUE, TROCA E ORDENAÇÃO)
+        // =====================================================================
+        window.selectOrSwapCard = function(cardId) {
+            playTone('click');
+            if (selectedCardId === cardId) {
+                selectedCardId = null;
+            } else {
+                selectedCardId = cardId;
+            }
+            renderPlayerHand();
+            updateActionButtons();
+        };
+
+        window.moveSelectedCard = function(direction) {
+            if (!selectedCardId) return;
+            const idx = localHand.findIndex(c => c.id === selectedCardId);
+            if (idx === -1) return;
+
+            const newIdx = idx + direction;
+            if (newIdx < 0 || newIdx >= localHand.length) return;
+
+            const temp = localHand[idx];
+            localHand[idx] = localHand[newIdx];
+            localHand[newIdx] = temp;
+
+            playTone('click');
+            renderPlayerHand();
+        };
+
+        window.sortHandBySuit = function() {
+            const suitOrder = { 'H': 1, 'S': 2, 'D': 3, 'C': 4 };
+            localHand.sort((a, b) => {
+                if (suitOrder[a.suit] !== suitOrder[b.suit]) {
+                    return suitOrder[a.suit] - suitOrder[b.suit];
+                }
+                return a.rank - b.rank;
+            });
+            playTone('card');
+            renderPlayerHand();
+        };
+
+        window.sortHandByRank = function() {
+            const suitOrder = { 'H': 1, 'S': 2, 'D': 3, 'C': 4 };
+            localHand.sort((a, b) => {
+                if (a.rank !== b.rank) {
+                    return a.rank - b.rank;
+                }
+                return suitOrder[a.suit] - suitOrder[b.suit];
+            });
+            playTone('card');
+            renderPlayerHand();
+        };
+
+        // Suporte a Drag & Drop (arrastar cartas no computador)
+        function handleDragStart(e, index) {
+            draggedCardIndex = index;
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleDrop(e, targetIndex) {
+            e.preventDefault();
+            if (draggedCardIndex === null || draggedCardIndex === targetIndex) return;
+            const movedCard = localHand.splice(draggedCardIndex, 1)[0];
+            localHand.splice(targetIndex, 0, movedCard);
+            draggedCardIndex = null;
+            playTone('click');
+            renderPlayerHand();
+        }
+
+        // =====================================================================
+        // 6. RENDERIZAÇÃO DA INTERFACE (ACESSIBILIDADE E CLAREZA VISUAL)
+        // =====================================================================
+        function renderApp() {
+            if (!roomData) return;
+
+            const screenLobby = document.getElementById('screen-lobby');
+            const screenWaiting = document.getElementById('screen-waiting');
+            const screenGame = document.getElementById('screen-game');
+            const headerRoomInfo = document.getElementById('header-room-info');
+            const btnLeaveRoom = document.getElementById('btn-leave-room');
+
+            headerRoomInfo.classList.remove('hidden');
+            document.getElementById('header-room-code').textContent = roomData.roomCode;
+            btnLeaveRoom.classList.remove('hidden');
+
+            if (roomData.status === 'waiting') {
+                screenLobby.classList.add('hidden');
+                screenWaiting.classList.remove('hidden');
+                screenGame.classList.add('hidden');
+                document.getElementById('waiting-room-code').textContent = roomData.roomCode;
+                return;
+            }
+
+            // Mostra a mesa do jogo
+            screenLobby.classList.add('hidden');
+            screenWaiting.classList.add('hidden');
+            screenGame.classList.remove('hidden');
+
+            const me = roomData[playerRole];
+            const oppRole = playerRole === 'p1' ? 'p2' : 'p1';
+            const opp = roomData[oppRole];
+
+            // Atualiza dados do oponente e placar
+            document.getElementById('opponent-name').textContent = opp.name || "Oponente";
+            document.getElementById('opponent-cards-info').textContent = `${(opp.hand || []).length} cartas na mão`;
+            document.getElementById('score-me').textContent = me.score || 0;
+            document.getElementById('score-opponent').textContent = opp.score || 0;
+
+            const oppPorUmaBadge = document.getElementById('opponent-por-uma-badge');
+            if (opp.porUma) {
+                oppPorUmaBadge.classList.remove('hidden');
+            } else {
+                oppPorUmaBadge.classList.add('hidden');
+            }
+
+            // Atualiza faixa de turno
+            const turnBanner = document.getElementById('turn-banner');
+            const myTurn = isMyTurn();
+
+            if (myTurn) {
+                const turnKey = `${roomData.roundNumber}_${roomData.turn}_${roomData.turnPhase}`;
+                if (lastTurnNotified !== turnKey && roomData.turnPhase === 'draw') {
+                    playTone('turn');
+                    lastTurnNotified = turnKey;
+                }
+
+                turnBanner.className = "rounded-2xl py-3 px-4 text-center font-black text-lg sm:text-2xl shadow-lg transition-all duration-300 border-2 bg-amber-400 text-emerald-950 border-white animate-pulse-gold";
+                if (roomData.turnPhase === 'draw') {
+                    turnBanner.innerHTML = `✨ SUA VEZ! <span class="font-bold text-base sm:text-xl block sm:inline">Compre 1 carta do Monte ou do Lixo.</span>`;
+                } else {
+                    turnBanner.innerHTML = `👉 SUA VEZ! <span class="font-bold text-base sm:text-xl block sm:inline">Escolha 1 carta para descartar.</span>`;
+                }
+            } else {
+                turnBanner.className = "rounded-2xl py-3 px-4 text-center font-extrabold text-base sm:text-xl shadow transition-all duration-300 border border-white/15 bg-black/40 text-emerald-200";
+                turnBanner.innerHTML = `⏳ Vez de <span class="text-white underline">${escapeHtml(opp.name)}</span> jogar...`;
+            }
+
+            // Atualiza Monte e Lixo
+            renderDeckAndDiscard();
+
+            // Atualiza Mão do Jogador e Botões
+            renderPlayerHand();
+            updateActionButtons();
+
+            // Modal de Fim de Rodada
+            const modalRoundOver = document.getElementById('modal-round-over');
+            if (roomData.status === 'round_over') {
+                renderRoundOverModal();
+                modalRoundOver.classList.remove('hidden');
+            } else {
+                modalRoundOver.classList.add('hidden');
+            }
+        }
+
+        function renderDeckAndDiscard() {
+            const deckCount = (roomData.deck || []).length;
+            document.getElementById('deck-count').textContent = `${deckCount} cartas`;
+
+            const myTurn = isMyTurn();
+            const canDraw = myTurn && roomData.turnPhase === 'draw';
+            const canDiscard = myTurn && roomData.turnPhase === 'discard';
+
+            const btnDeck = document.getElementById('btn-deck');
+            const btnDeckLabel = document.getElementById('btn-deck-label');
+            btnDeck.disabled = !canDraw;
+            btnDeckLabel.disabled = !canDraw;
+
+            if (canDraw) {
+                btnDeck.classList.add('ring-4', 'ring-amber-400', 'cursor-pointer');
+            } else {
+                btnDeck.classList.remove('ring-4', 'ring-amber-400', 'cursor-pointer');
+            }
+
+            // Renderiza topo do Lixo
+            const discardSlot = document.getElementById('discard-slot');
+            const btnDiscardAction = document.getElementById('btn-discard-action');
+            const discardPile = roomData.discardPile || [];
+            const topCard = discardPile.length > 0 ? discardPile[discardPile.length - 1] : null;
+
+            discardSlot.innerHTML = '';
+            if (topCard) {
+                const suitObj = SUITS.find(s => s.id === topCard.suit);
+                discardSlot.innerHTML = `
+                    <div class="w-full h-full rounded-2xl playing-card flex flex-col justify-between p-2.5 sm:p-3.5 ${suitObj.color}">
+                        <div class="flex items-center justify-between leading-none">
+                            <span class="text-2xl sm:text-4xl font-black">${topCard.label}</span>
+                            <span class="text-xl sm:text-3xl">${suitObj.symbol}</span>
+                        </div>
+                        <div class="text-center text-4xl sm:text-6xl leading-none my-auto">
+                            ${suitObj.symbol}
+                        </div>
+                        <div class="flex items-center justify-between leading-none rotate-180">
+                            <span class="text-2xl sm:text-4xl font-black">${topCard.label}</span>
+                            <span class="text-xl sm:text-3xl">${suitObj.symbol}</span>
+                        </div>
+                    </div>
+                `;
+            } else {
+                discardSlot.innerHTML = `<span class="text-white/50 font-bold text-sm text-center px-2">Lixo Vazio</span>`;
+            }
+
+            if (canDraw && topCard) {
+                discardSlot.classList.add('ring-4', 'ring-amber-400');
+                btnDiscardAction.disabled = false;
+                btnDiscardAction.textContent = "Pegar do Lixo";
+                btnDiscardAction.className = "px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-black text-xs sm:text-sm shadow transition";
+            } else if (canDiscard) {
+                discardSlot.classList.add('ring-4', 'ring-rose-400');
+                btnDiscardAction.disabled = !selectedCardId;
+                btnDiscardAction.textContent = "Jogar no Lixo";
+                btnDiscardAction.className = "px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 disabled:bg-black/25 disabled:text-white/40 text-white font-black text-xs sm:text-sm shadow transition";
+            } else {
+                discardSlot.classList.remove('ring-4', 'ring-amber-400', 'ring-rose-400');
+                btnDiscardAction.disabled = true;
+                btnDiscardAction.textContent = "Lixo";
+                btnDiscardAction.className = "px-3.5 py-2 rounded-xl bg-black/25 text-white/40 font-bold text-xs sm:text-sm";
+            }
+        }
+
+        function renderPlayerHand() {
+            const container = document.getElementById('player-hand-container');
+            container.innerHTML = '';
+
+            localHand.forEach((card, index) => {
+                const suitObj = SUITS.find(s => s.id === card.suit);
+                const isSelected = card.id === selectedCardId;
+
+                const cardEl = document.createElement('button');
+                cardEl.type = 'button';
+                cardEl.draggable = true;
+                cardEl.onclick = () => selectOrSwapCard(card.id);
+                cardEl.ondragstart = (e) => handleDragStart(e, index);
+                cardEl.ondragover = handleDragOver;
+                cardEl.ondrop = (e) => handleDrop(e, index);
+
+                cardEl.className = `playing-card relative w-[68px] h-[102px] sm:w-[96px] sm:h-[144px] md:w-[106px] md:h-[158px] rounded-xl sm:rounded-2xl flex flex-col justify-between p-1.5 sm:p-2.5 cursor-pointer focus:outline-none ${suitObj.color} ${isSelected ? 'selected' : ''}`;
+
+                cardEl.innerHTML = `
+                    <div class="flex flex-col items-start leading-none">
+                        <span class="text-lg sm:text-2xl md:text-3xl font-black tracking-tighter">${card.label}</span>
+                        <span class="text-base sm:text-xl md:text-2xl">${suitObj.symbol}</span>
+                    </div>
+                    <div class="text-2xl sm:text-4xl md:text-5xl leading-none self-center">
+                        ${suitObj.symbol}
+                    </div>
+                    <div class="flex flex-col items-start leading-none rotate-180 self-end">
+                        <span class="text-lg sm:text-2xl md:text-3xl font-black tracking-tighter">${card.label}</span>
+                        <span class="text-base sm:text-xl md:text-2xl">${suitObj.symbol}</span>
+                    </div>
+                `;
+
+                container.appendChild(cardEl);
+            });
+
+            // Mostra/oculta controles de mover carta para esquerda/direita
+            const swapControls = document.getElementById('swap-controls');
+            if (selectedCardId) {
+                swapControls.classList.remove('hidden');
+            } else {
+                swapControls.classList.add('hidden');
+            }
+        }
+
+        function updateActionButtons() {
+            if (!roomData || !playerRole) return;
+            const me = roomData[playerRole];
+            const myTurn = isMyTurn();
+
+            // Botão "Estou por uma!"
+            const btnPorUma = document.getElementById('btn-por-uma');
+            if (me.porUma) {
+                btnPorUma.textContent = "✅ Avisado: Estou por Uma!";
+                btnPorUma.className = "px-3.5 py-2 rounded-xl bg-amber-400 text-emerald-950 border-2 border-white font-black text-xs sm:text-sm shadow transition active:scale-95";
+            } else {
+                btnPorUma.textContent = "✋ Avisar: Estou por Uma!";
+                btnPorUma.className = "px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border-2 border-amber-400 font-extrabold text-xs sm:text-sm transition active:scale-95";
+            }
+
+            // Botão Descartar
+            const btnDiscard = document.getElementById('btn-discard-selected');
+            btnDiscard.disabled = !(myTurn && roomData.turnPhase === 'discard' && selectedCardId);
+
+            // Verifica automaticamente se o jogador já pode BATER!
+            const btnBatida = document.getElementById('btn-batida');
+            let canWinNow = false;
+
+            if (localHand.length === 9 && findWinningMelds(localHand)) {
+                canWinNow = true;
+            } else if (localHand.length === 10) {
+                for (let i = 0; i < localHand.length; i++) {
+                    const candidate = localHand.filter((_, idx) => idx !== i);
+                    if (findWinningMelds(candidate)) {
+                        canWinNow = true;
+                        break;
+                    }
+                }
+            }
+
+            if (canWinNow && roomData.status === 'playing') {
+                btnBatida.classList.remove('hidden');
+            } else {
+                btnBatida.classList.add('hidden');
+            }
+        }
+
+        function renderRoundOverModal() {
+            const winnerRole = roomData.winnerRole;
+            const winnerObj = roomData[winnerRole];
+            const isMeWinner = winnerRole === playerRole;
+
+            document.getElementById('winner-title').textContent = isMeWinner
+                ? `🎉 Parabéns! Você Bateu!`
+                : `🏆 ${winnerObj.name} Bateu!`;
+            document.getElementById('winner-subtitle').textContent = `Rodada ${roomData.roundNumber || 1} encerrada com 3 jogos completos:`;
+
+            document.getElementById('modal-p1-name').textContent = roomData.p1.name;
+            document.getElementById('modal-p1-score').textContent = roomData.p1.score || 0;
+            document.getElementById('modal-p2-name').textContent = roomData.p2.name;
+            document.getElementById('modal-p2-score').textContent = roomData.p2.score || 0;
+
+            const meldsContainer = document.getElementById('winning-melds-container');
+            meldsContainer.innerHTML = '';
+
+            if (roomData.winningMelds) {
+                const groups = [roomData.winningMelds.group1, roomData.winningMelds.group2, roomData.winningMelds.group3];
+                groups.forEach((grp, idx) => {
+                    if (!grp) return;
+                    const typeLabel = isValidTrinca(grp) ? 'Trinca' : 'Sequência';
+                    const groupBox = document.createElement('div');
+                    groupBox.className = "bg-black/40 border border-amber-400/40 rounded-2xl p-3 flex flex-col items-center";
+
+                    let cardsHtml = '<div class="flex items-center justify-center gap-1.5 mt-2">';
+                    grp.forEach(c => {
+                        const suitObj = SUITS.find(s => s.id === c.suit);
+                        cardsHtml += `
+                            <div class="w-12 h-16 sm:w-14 sm:h-20 rounded-lg bg-white shadow flex flex-col items-center justify-center ${suitObj.color} font-black">
+                                <span class="text-base sm:text-lg leading-none">${c.label}</span>
+                                <span class="text-lg sm:text-xl leading-none">${suitObj.symbol}</span>
+                            </div>
+                        `;
+                    });
+                    cardsHtml += '</div>';
+
+                    groupBox.innerHTML = `
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Jogo ${idx + 1} • ${typeLabel}</span>
+                        ${cardsHtml}
+                    `;
+                    meldsContainer.appendChild(groupBox);
+                });
+            }
+        }
+
+        // =====================================================================
+        // 7. COMPARTILHAMENTO, NAVEGAÇÃO E EFEITOS SONOROS (TONE.JS)
+        // =====================================================================
+        window.copyInviteLink = function() {
+            if (!currentRoomCode) return;
+            const shareUrl = `${window.location.origin}${window.location.pathname}?mesa=${currentRoomCode}`;
+            const inviteText = `Vamos jogar Pife online! Entre no link: ${shareUrl} ou digite o código da mesa: ${currentRoomCode}`;
+
+            // Cópia compatível com iframes e navegadores móveis
+            const textArea = document.createElement("textarea");
+            textArea.value = inviteText;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast("Convite e código copiados! Cole no WhatsApp.", "success");
+                playTone('success');
+            } catch (err) {
+                showToast(`Código da mesa: ${currentRoomCode}`, "info");
+            }
+            document.body.removeChild(textArea);
+        };
+
+        window.shareWhatsApp = function() {
+            if (!currentRoomCode) return;
+            const shareUrl = `${window.location.origin}${window.location.pathname}?mesa=${currentRoomCode}`;
+            const msg = encodeURIComponent(`Oi! Criei uma mesa de Pife para jogarmos juntos. Acesse: ${shareUrl} e digite o código: ${currentRoomCode}`);
+            window.open(`https://wa.me/?text=${msg}`, '_blank');
+        };
+
+        window.confirmLeaveRoom = function() {
+            openModal('modal-confirm-leave');
+        };
+
+        window.leaveRoomNow = function() {
+            closeModal('modal-confirm-leave');
+            if (roomUnsubscribe) {
+                roomUnsubscribe();
+                roomUnsubscribe = null;
+            }
+            currentRoomCode = null;
+            playerRole = null;
+            roomData = null;
+            localHand = [];
+            selectedCardId = null;
+            window.location.hash = '';
+
+            document.getElementById('header-room-info').classList.add('hidden');
+            document.getElementById('btn-leave-room').classList.add('hidden');
+            document.getElementById('screen-waiting').classList.add('hidden');
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('modal-round-over').classList.add('hidden');
+            document.getElementById('screen-lobby').classList.remove('hidden');
+        };
+
+        window.openModal = function(id) {
+            document.getElementById(id).classList.remove('hidden');
+        };
+
+        window.closeModal = function(id) {
+            document.getElementById(id).classList.add('hidden');
+        };
+
+        window.toggleSound = function() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = soundEnabled ? 'Som Ligado' : 'Sem Som';
+            if (soundEnabled) playTone('click');
+        };
+
+        function playTone(type) {
+            if (!soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const synth = new Tone.Synth({
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.01, decay: 0.12, sustain: 0.02, release: 0.15 }
+                }).toDestination();
+                synth.volume.value = -10;
+
+                if (type === 'click') synth.triggerAttackRelease('C5', '32n');
+                else if (type === 'card') synth.triggerAttackRelease('E5', '16n');
+                else if (type === 'discard') synth.triggerAttackRelease('A4', '16n');
+                else if (type === 'turn') {
+                    synth.triggerAttackRelease('G5', '16n');
+                    setTimeout(() => synth.triggerAttackRelease('B5', '16n'), 110);
+                } else if (type === 'alert') {
+                    synth.triggerAttackRelease('A5', '16n');
+                    setTimeout(() => synth.triggerAttackRelease('A5', '16n'), 140);
+                } else if (type === 'success') {
+                    synth.triggerAttackRelease('C5', '16n');
+                    setTimeout(() => synth.triggerAttackRelease('E5', '16n'), 100);
+                    setTimeout(() => synth.triggerAttackRelease('G5', '8n'), 200);
+                } else if (type === 'win') {
+                    synth.triggerAttackRelease('C5', '16n');
+                    setTimeout(() => synth.triggerAttackRelease('E5', '16n'), 110);
+                    setTimeout(() => synth.triggerAttackRelease('G5', '16n'), 220);
+                    setTimeout(() => synth.triggerAttackRelease('C6', '4n'), 330);
+                }
+            } catch (e) {
+                // Ignora bloqueio de áudio antes da primeira interação
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const colors = {
+                info: 'bg-slate-900 border-sky-400 text-white',
+                success: 'bg-emerald-900 border-emerald-400 text-emerald-100',
+                warning: 'bg-amber-900 border-amber-400 text-amber-100',
+                error: 'bg-rose-950 border-rose-400 text-rose-100'
+            };
+
+            toast.className = `px-5 py-3.5 rounded-2xl border-2 shadow-2xl font-bold text-sm sm:text-base text-center transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Inicia conexão ao carregar a página
+        window.addEventListener('DOMContentLoaded', initFirebase);
+    </script>
+</body>
+</html>
